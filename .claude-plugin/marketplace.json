@@ -1,0 +1,11 @@
+{
+  "name": "panda-pixel",
+  "owner": { "name": "LoucasQ2" },
+  "plugins": [
+    {
+      "name": "panda-pixel",
+      "source": "./",
+      "description": "Thème pixel art : deux pandas qui voyagent dans 14 lieux, 156 épisodes fantastiques, 33 réactions à la conversation, saisons, fêtes, jour et nuit, bulles pixelisées."
+    }
+  ]
+}
