@@ -1,9 +1,9 @@
 // Episodes in the sky: things that fly over, the weather, and the night.
 
 import { starField } from './biomes'
-import { AX, AY, CX, CY, NO_SKY, cub, fall, flick, letters, lift, line, puffs, ring, trip, twinkle, unwrap, type Art, type Episode } from './ep'
+import { AX, AY, CX, CY, NO_SKY, cub, fall, flick, letters, lift, line, puffs, ring, spread, trip, twinkle, unwrap, type Art, type Episode } from './ep'
 import { GROUND, H, W, box, disc, ell, g, over, pathEl, rect, rectEl, sprite, type Pt, type Rows } from './pix'
-import { BALLOON, BIG_CLOUD, BIRD, CLOUD, CUB, CUB_UP, MOON, NOTE, PIECE, STAR, SUN, UMBRELLA } from './sprites'
+import { BALLOON, BIG_CLOUD, BIRD, CLOUD, CUB, CUB_UP, MOON, NOTE, SUN, UMBRELLA } from './sprites'
 
 const NO_SNOW = ['volcan', 'desert', 'ocean', 'espace', 'cristaux'] as const
 
@@ -45,61 +45,6 @@ function meteor(x: number, y: number, c = '#ffffff'): string {
 }
 
 const flyers: Episode[] = [
-  {
-    id: 'ovni',
-    name: 'une soucoupe volante emporte un bout de bambou',
-    kind: 'ciel',
-    not: NO_SKY,
-    draw(k) {
-      const ufo = sprite(['.....ggg.....', '....gaaag....', '...gakakag...', '.mmmmmmmmmmm.', 'mmymmymmymmym', '.ddddddddddd.'], 10, 1000, 140, {
-        g: '#bff3ff',
-        a: '#7dff8a',
-        k: '#1d1d22',
-        m: '#a9b2c6',
-        y: '#ffe14a',
-        d: '#6f7890',
-      })
-      const dur = 30
-      const path = k.keys(
-        [
-          [0, 'transform:translate(-1200px,80px)'],
-          [25, 'transform:translate(0,0)'],
-          [55, 'transform:translate(0,0)'],
-          [70, 'transform:translate(180px,-40px)'],
-          [86, 'transform:translate(760px,-260px)'],
-          [100, 'transform:translate(760px,-260px)'],
-        ],
-        dur,
-      )
-      const beam = `<path fill="#fff6a0" d="M1040 200H1090L1150 ${GROUND}H980Z"${k.keys(
-        [
-          [0, 'opacity:0'],
-          [27, 'opacity:0'],
-          [31, 'opacity:.35'],
-          [52, 'opacity:.35'],
-          [55, 'opacity:0'],
-          [100, 'opacity:0'],
-        ],
-        dur,
-      )}/>`
-      const piece = g(
-        sprite(PIECE, 6, 1041, GROUND - 14),
-        k.keys(
-          [
-            [0, 'transform:translateY(0);opacity:1'],
-            [30, 'transform:translateY(0);opacity:1'],
-            [52, 'transform:translateY(-560px);opacity:1'],
-            [54, 'transform:translateY(-560px);opacity:0'],
-            [97, 'transform:translateY(0);opacity:0'],
-            [100, 'transform:translateY(0);opacity:1'],
-          ],
-          dur,
-        ),
-      )
-
-      return { back: beam + piece + g(g(ufo, k.bob(-8, 1.6)), path) }
-    },
-  },
   {
     id: 'dragon',
     name: 'un long dragon serpente dans le ciel',
@@ -339,30 +284,6 @@ const flyers: Episode[] = [
     },
   },
   {
-    id: 'koi',
-    name: 'deux carpes koï nagent en rond dans le ciel',
-    kind: 'ciel',
-    not: ['cristaux'],
-    draw(k) {
-      const fish = (c1: string, delay: number): string => {
-        const art = sprite(['......oo....', 'tt...oowwoo.', '.t.oooowwoko', 'tt...oowwoo.', '......oo....'], 8, 752, 240, { o: c1, w: '#ffffff', k: '#1d1d22', t: c1 })
-        const n = 16
-        const angles: number[] = []
-        const pts: [number, number][] = []
-        for (let i = 0; i <= n; i++) {
-          const th = (i / n) * Math.PI * 2
-          pts.push([Math.cos(th) * 380, Math.sin(th) * 140])
-          angles.push((Math.atan2(Math.cos(th) * 140, -Math.sin(th) * 380) * 180) / Math.PI)
-        }
-        const turns = unwrap(angles)
-
-        return g(art, k.move(pts.map(([x, y], i): Pt => [x, y, turns[i] ?? 0]), 30, { ease: 'linear', delay }))
-      }
-
-      return { back: fish('#ff7a3a', 0) + fish('#ffd84a', -15) }
-    },
-  },
-  {
     id: 'parapente',
     name: 'un panda descend en parapente',
     kind: 'ciel',
@@ -514,9 +435,9 @@ const flyers: Episode[] = [
         [
           [0, 'transform:translate(0,0)'],
           [10, 'transform:translate(0,-20px)'],
-          [40, 'transform:translate(-300px,-420px)'],
-          [60, 'transform:translate(-520px,-360px)'],
-          [85, 'transform:translate(-120px,-160px)'],
+          [40, 'transform:translate(120px,-420px)'],
+          [60, 'transform:translate(-60px,-360px)'],
+          [85, 'transform:translate(80px,-160px)'],
           [100, 'transform:translate(0,0)'],
         ],
         44,
@@ -597,8 +518,8 @@ const weather: Episode[] = [
     kind: 'meteo',
     not: NO_SKY,
     draw(k) {
-      const a = rainbowArc(800, 780, 560, RAINBOW)
-      const b = rainbowArc(800, 780, 680, [...RAINBOW].reverse(), 10)
+      const a = rainbowArc(1340, 780, 250, RAINBOW)
+      const b = rainbowArc(1340, 780, 340, [...RAINBOW].reverse(), 10)
 
       return { back: g(b, k.pulse(0.12, 0.3, 12)) + g(a, k.pulse(0.3, 0.55, 12)) }
     },
@@ -651,7 +572,7 @@ const weather: Episode[] = [
     draw(k) {
       let streaks = ''
       for (let i = 0; i < 12; i++) {
-        streaks += `<rect fill="#ffffff" x="${Math.round(k.between(-200, W - 400))}" y="${Math.round(k.between(80, 760))}" width="${k.int(8, 18) * 10}" height="3"${k.keys(
+        streaks += `<rect fill="#ffffff" x="${Math.round(k.rand() < 0.5 ? k.between(-200, 40) : k.between(1000, 1180))}" y="${Math.round(k.between(80, 760))}" width="${k.int(8, 18) * 10}" height="3"${k.keys(
           [
             [0, 'transform:translateX(0);opacity:0'],
             [20, 'opacity:.7'],
@@ -846,7 +767,7 @@ const weather: Episode[] = [
     draw(k) {
       let s = ''
       for (let i = 0; i < 30; i++) {
-        const x = Math.round(k.between(40, W - 40))
+        const x = Math.round(spread(k, 40, W - 40))
         const y = Math.round(k.between(300, 770))
         const dot = rectEl(x - 6, y - 6, 18, 18, '#f6e66e', ' opacity="0.25"') + rectEl(x, y, 6, 6, '#f6e66e')
         s += g(
@@ -978,46 +899,6 @@ const night: Episode[] = [
     },
   },
   {
-    id: 'constellation',
-    name: 'les étoiles dessinent un panda',
-    kind: 'nuit',
-    not: NO_SKY,
-    draw(k) {
-      const cx = 1060
-      const cy = 200
-      const pts: [number, number][] = [
-        [-110, -40],
-        [-80, -100],
-        [-30, -70],
-        [30, -70],
-        [80, -100],
-        [110, -40],
-        [100, 40],
-        [40, 90],
-        [-40, 90],
-        [-100, 40],
-        [-110, -40],
-      ]
-      let len = 0
-      let d = ''
-      pts.forEach(([x, y], i) => {
-        d += `${i === 0 ? 'M' : 'L'}${cx + x} ${cy + y}`
-        const prev = pts[i - 1]
-        if (prev !== undefined) {
-          len += Math.hypot(x - prev[0], y - prev[1])
-        }
-      })
-      const L = Math.ceil(len)
-      const draw = `<path d="${d}" fill="none" stroke="#bfe9ff" stroke-width="3" stroke-dasharray="${L}"${k.anim(`0%{stroke-dashoffset:${L};opacity:0}5%{opacity:.8}45%,85%{stroke-dashoffset:0;opacity:.8}100%{stroke-dashoffset:0;opacity:0}`, 18, { ease: 'ease-in-out' })}/>`
-      let stars = ''
-      for (const [x, y] of [...pts.slice(0, 10), [-45, -5], [45, -5], [0, 40]] as const) {
-        stars += g(sprite(STAR, 5, cx + x - 7, cy + y - 7), k.pulse(0.4, 1, k.between(2, 4), -k.between(0, 3)))
-      }
-
-      return { back: draw + stars }
-    },
-  },
-  {
     id: 'etoiles-filantes',
     name: 'une pluie d’étoiles filantes',
     kind: 'nuit',
@@ -1026,7 +907,7 @@ const night: Episode[] = [
       let s = ''
       for (let i = 0; i < 12; i++) {
         s += g(
-          meteor(Math.round(k.between(300, W + 200)), Math.round(k.between(30, 300)), k.pick(['#ffffff', '#fff3a8', '#bfe9ff'])),
+          meteor(Math.round(k.rand() < 0.4 ? k.between(300, 520) : k.between(1380, W + 200)), Math.round(k.between(30, 300)), k.pick(['#ffffff', '#fff3a8', '#bfe9ff'])),
           k.keys(
             [
               [0, 'transform:translate(0,0);opacity:0'],

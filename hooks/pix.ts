@@ -13,8 +13,39 @@ export type Rows = readonly string[]
 export type Colors = Readonly<Record<string, string>>
 export type Pt = readonly [number, number] | readonly [number, number, number]
 
-function n(v: number): string {
+export function n(v: number): string {
   return String(Math.round(v * 10) / 10)
+}
+
+// ---------- time ----------
+//
+// The app swaps the whole picture on each redraw, and a new picture starts its
+// animations from zero. So every loop starts with a negative delay: the time
+// that has passed, on the wall clock for what never stops (clouds, the pandas
+// breathing), since its start for an episode or a reaction. A redraw then
+// picks each loop up where it was, and only what changed changes.
+
+let wall = 0
+
+// Seconds on the wall clock, for this drawing.
+export function setWall(seconds: number): void {
+  wall = seconds
+}
+
+// The delay for a loop that never stops, drawn now.
+export function onWall(delay = 0): string {
+  return n(delay - wall)
+}
+
+// Calmer timing: short loops run half as slow again, long ones keep theirs,
+// and nothing loops faster than 1.6 seconds.
+export function slow(dur: number): number {
+  if (dur <= 0) {
+    return dur
+  }
+  const f = 1 + 0.5 * Math.min(1, Math.max(0, (30 - dur) / 26))
+
+  return Math.max(1.6, dur * f)
 }
 
 export function sprite(rows: Rows, px: number, x: number, y: number, colors?: Colors): string {
@@ -148,9 +179,12 @@ export class Kit {
   private seed: number
 
   // Keyframes are named after the prefix, so kits of one scene never clash.
+  // `at`: seconds since what this kit draws began, so a redraw goes on from
+  // there (see setWall).
   constructor(
     seed: number,
     private readonly prefix = 'k',
+    readonly at = 0,
   ) {
     this.seed = (Math.abs(Math.floor(seed)) % 2147483646) + 1
   }
@@ -192,9 +226,11 @@ export class Kit {
   anim(body: string, dur: number, o: AnimOpts = {}): string {
     const name = this.kf(body)
     const iter = o.iter === undefined ? 'infinite' : String(o.iter)
+    const d = slow(dur)
+    const delay = (o.delay ?? 0) * (dur > 0 ? d / dur : 1) - this.at
 
     return (
-      ` style="animation:${name} ${n(dur)}s ${o.ease ?? 'ease-in-out'} ${n(o.delay ?? 0)}s ${iter}` +
+      ` style="animation:${name} ${n(d)}s ${o.ease ?? 'ease-in-out'} ${n(delay)}s ${iter}` +
       `${o.alt === true ? ' alternate' : ''}${o.fill === undefined ? '' : ` ${o.fill}`};` +
       `transform-box:${o.view === true ? 'view-box' : 'fill-box'};transform-origin:${o.origin ?? 'center'}"`
     )

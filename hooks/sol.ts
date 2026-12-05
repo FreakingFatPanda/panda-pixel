@@ -1,7 +1,7 @@
 // Walkers: animals and pandas that cross the ground.
 
 import { AX, CX, CY, cub, flick, line, puffs, ring, trip, type Episode } from './ep'
-import { GROUND, W, disc, flipX, g, over, pathEl, box, sprite, type Colors, type Kit, type Rows } from './pix'
+import { GROUND, disc, flipX, g, over, sprite, type Colors, type Kit, type Rows } from './pix'
 import { BUTTERFLY, CUB, CUB_UP, PIECE, SIDE_A, SIDE_B } from './sprites'
 
 // Two frames of a walker, drawn standing on the ground at x.
@@ -119,29 +119,6 @@ export const SOL: readonly Episode[] = [
     },
   },
   {
-    id: 'poules',
-    name: 'des poules picorent',
-    kind: 'balade',
-    not: [...NOT_SPACE, 'ocean', 'cristaux'],
-    draw(k) {
-      const colors = { w: '#ffffff', k: '#1d1d22', o: '#ff9a2a', r: '#e8433a' }
-      const up = ['....rr..', '...wwww.', '...wkwo.', 'w..wwww.', 'wwwwwww.', '.wwwwww.', '..o..o..']
-      const down = ['........', '........', 'w.......', 'wwwww...', 'wwwwwwrr', '.wwwwwwwo', '..o..o..']
-      let s = ''
-      for (const [x, flip] of [
-        [520, false],
-        [600, true],
-        [1100, false],
-      ] as const) {
-        const a = flip ? flipX(up) : up
-        const b = flip ? flipX(down) : down
-        s += flick(k, [sprite(a, 6, x, GROUND - 42, colors), sprite(b, 6, x, GROUND - 42, colors)], k.between(0.6, 1), -k.between(0, 2))
-      }
-
-      return { back: s }
-    },
-  },
-  {
     id: 'velo',
     name: 'un panda fait du vélo',
     kind: 'balade',
@@ -224,24 +201,6 @@ export const SOL: readonly Episode[] = [
     },
   },
   {
-    id: 'detective',
-    name: 'un panda détective suit des empreintes',
-    kind: 'balade',
-    not: ['nuages'],
-    draw(k) {
-      let prints = ''
-      for (let x = 480; x < 1180; x += 56) {
-        prints += box(x, GROUND + 26 + ((x / 56) % 2) * 10, 10, 8) + box(x + 2, GROUND + 20 + ((x / 56) % 2) * 10, 3, 3) + box(x + 6, GROUND + 20 + ((x / 56) % 2) * 10, 3, 3)
-      }
-      const x = 700
-      const hat = sprite(['..hhhhhh..', 'hhhhhhhhhh'], 5, x + 10, GROUND - 92, { h: '#a8865a' })
-      const lens = sprite(ring(3, 'g', 1.4), 5, x + 80, GROUND - 50, { g: '#c9a040' }) + line(x + 82, GROUND - 26, x + 70, GROUND - 14, '#5a3a1a', 5)
-      const sleuth = g(sprite(CUB, 5, x, GROUND - 70) + hat + lens, k.bob(-4, 0.6))
-
-      return { back: pathEl('#3a2a1a55', prints) + trip(k, sleuth, x, 110, { dur: 40, gap: 0.3, delay: -14 }) }
-    },
-  },
-  {
     id: 'promenade',
     name: 'le grand panda part se promener',
     kind: 'balade',
@@ -259,41 +218,12 @@ export const SOL: readonly Episode[] = [
     kind: 'balade',
     hide: ['B'],
     draw(k) {
-      const run = '0%,100%{transform:translateX(0)}50%{transform:translateX(-420px)}'
+      const run = '0%,100%{transform:translateX(0)}50%{transform:translateX(-120px)}'
       const net = line(CX + 96, CY + 10, CX + 130, CY - 50, '#8a5a34', 5) + sprite(ring(3, 'n', 1.3), 6, CX + 116, CY - 82, { n: '#f4f4f4' })
       const runner = g(g(cub(CUB_UP) + net, k.keys([[0, 'transform:translateY(0)'], [100, 'transform:translateY(-16px)']], 0.4, { alt: true })), k.anim(run, 12))
       const fly = g(g(sprite(BUTTERFLY, 6, CX - 30, CY - 60), k.move([[0, 0], [10, -30], [-10, -50], [0, -20]], 1.6)), k.anim(run, 12, { delay: -0.9 }))
 
       return { right: runner + fly }
-    },
-  },
-  {
-    id: 'taupes',
-    name: 'des taupes sortent de leurs trous',
-    kind: 'balade',
-    not: ['nuages', 'ocean', 'espace'],
-    draw(k) {
-      let moles = ''
-      let mounds = ''
-      ;[520, 690, 1060, 1160].forEach((x, i) => {
-        moles += g(
-          sprite(['.bbbb.', 'bkbbkb', 'bbppbb', 'bbbbbb'], 6, x, GROUND - 20, { b: '#7a5a4a', k: '#1d1d22', p: '#ff9fb0' }),
-          k.keys(
-            [
-              [0, 'transform:translateY(34px)'],
-              [10, 'transform:translateY(0)'],
-              [30, 'transform:translateY(0)'],
-              [40, 'transform:translateY(34px)'],
-              [100, 'transform:translateY(34px)'],
-            ],
-            6,
-            { delay: -i * 1.5 },
-          ),
-        )
-        mounds += sprite(['..dddd..', 'dddddddd'], 6, x - 6, GROUND - 2, { d: '#6e4a2e' })
-      })
-
-      return { back: `<defs><clipPath id="mc"><rect width="${W}" height="${GROUND + 2}"/></clipPath></defs><g clip-path="url(#mc)">${moles}</g>${mounds}` }
     },
   },
   {

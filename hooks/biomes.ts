@@ -4,7 +4,7 @@
 
 import type { PandaBiome, PandaSeason, PandaSpecial } from '../types'
 import type { Palette } from './palette'
-import { GROUND, H, W, box, disc, ell, flipX, g, over, pathEl, rect, rectEl, sprite, tri, type Colors, type Kit, type Rows } from './pix'
+import { GROUND, H, W, box, disc, ell, flipX, g, onWall, over, pathEl, rect, rectEl, sprite, tri, type Colors, type Kit, type Rows } from './pix'
 import { BIRD, BUSH, BUSH_SNOW, CLIMBER, CLOUD, FLOWER, LEAF_RIGHT, MOON, SUN, UMBRELLA } from './sprites'
 
 export type Wear = 'shades' | 'helmet' | 'mask' | 'scarf' | 'wizard' | 'halo' | 'cap'
@@ -64,7 +64,7 @@ export function starField(k: Kit, count: number, y1: number, always: boolean): s
     const s = k.rand() < 0.25 ? 4 : 3
     ds[i % 4] += box(k.between(0, W), k.between(0, y1), s, s)
   }
-  const inner = ds.map((d, i) => `<path class="pM star" d="${d}" style="animation-delay:${-i * 1.8}s"/>`).join('')
+  const inner = ds.map((d, i) => `<path class="pM star" d="${d}" style="animation-delay:${onWall(-i * 1.8)}s"/>`).join('')
 
   return always ? inner : g(inner, ' class="night"')
 }
@@ -85,7 +85,7 @@ function clouds(k: Kit, colors?: Colors): string {
       [1150, 60, 7, 230],
     ] as const
   )
-    .map(([x, y, px, dur], i) => `<g class="cloud c${i}" style="animation-duration:${dur}s;animation-delay:${-Math.round(dur * (0.2 + i * 0.3))}s">${sprite(CLOUD, px, x, y, colors)}</g>`)
+    .map(([x, y, px, dur], i) => `<g class="cloud c${i}" style="animation-duration:${dur}s;animation-delay:${onWall(-Math.round(dur * (0.2 + i * 0.3)))}s">${sprite(CLOUD, px, x, y, colors)}</g>`)
     .join('')
 }
 
@@ -104,7 +104,7 @@ function ground(k: Kit, bumps = true): string {
 }
 
 function sway(inner: string, x: number, delay: number, y = GROUND): string {
-  return `<g class="sway" style="transform-origin:${x}px ${y}px;animation-delay:${delay}s">${inner}</g>`
+  return `<g class="sway" style="transform-origin:${x}px ${y}px;animation-delay:${onWall(delay)}s">${inner}</g>`
 }
 
 function stalk(k: Kit, x: number, top: number, w: number, delay: number): string {
@@ -213,7 +213,7 @@ const bambou: Biome = {
         wire += `M${x0} ${y}Q${(x0 + x1) / 2} ${y + 70} ${x1} ${y}`
         for (let t = 0.12; t < 1; t += 0.19) {
           const c = '4567'[Math.round(t * 10) % 4] ?? '4'
-          lights += `<rect class="p${c} star" x="${Math.round(x0 + (x1 - x0) * t - 4)}" y="${Math.round(y + 140 * t * (1 - t))}" width="8" height="10" style="animation-duration:3s;animation-delay:${(-t * 5).toFixed(1)}s"/>`
+          lights += `<rect class="p${c} star" x="${Math.round(x0 + (x1 - x0) * t - 4)}" y="${Math.round(y + 140 * t * (1 - t))}" width="8" height="10" style="animation-duration:4s;animation-delay:${onWall(-t * 5)}s"/>`
         }
       }
       s += `<path d="${wire}" fill="none" stroke="#2b3326" stroke-width="2"/>${lights}`

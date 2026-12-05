@@ -97,6 +97,26 @@ export function flick(k: Kit, list: readonly string[], step: number, delay = 0):
   return list.map((inner, i) => `<g${i > 0 ? ' opacity="0"' : ''}${k.frame(i, list.length, step * list.length, delay)}>${inner}</g>`).join('')
 }
 
+// The conversation covers the middle of the window, about from x = 470 to
+// x = 1130 on a usual screen: what is put there is never seen.
+export const MID0 = 470
+export const MID1 = 1130
+
+// A spot between x0 and x1 outside the middle, when the range reaches out of
+// it; one random draw, like k.between.
+export function spread(k: Kit, x0: number, x1: number): number {
+  const a = Math.max(x0, MID0)
+  const b = Math.min(x1, MID1)
+  const hidden = Math.max(0, b - a)
+  const open = x1 - x0 - hidden
+  if (open < 40) {
+    return k.between(x0, x1)
+  }
+  const x = x0 + k.between(0, open)
+
+  return hidden > 0 && x >= a ? x + hidden : x
+}
+
 export type Fall = { x0?: number; x1?: number; dur: readonly [number, number]; spin?: boolean; drift?: number }
 
 // Things falling from above the top edge to below the bottom one.
@@ -110,7 +130,7 @@ export function fall(k: Kit, n: number, arts: readonly Art[], px: number, o: Fal
   for (let i = 0; i < n; i++) {
     const d = k.between(o.dur[0], o.dur[1])
     const a = k.pick(arts)
-    s += g(sprite(a.rows, px, k.between(o.x0 ?? 0, o.x1 ?? W), -80, a.colors), k.anim(body, d, { ease: 'linear', delay: -k.between(0, d) }))
+    s += g(sprite(a.rows, px, spread(k, o.x0 ?? 0, o.x1 ?? W), -80, a.colors), k.anim(body, d, { ease: 'linear', delay: -k.between(0, d) }))
   }
 
   return s
@@ -124,7 +144,7 @@ export function lift(k: Kit, n: number, arts: readonly Art[], px: number, o: Fal
   for (let i = 0; i < n; i++) {
     const d = k.between(o.dur[0], o.dur[1])
     const a = k.pick(arts)
-    s += g(sprite(a.rows, px, k.between(o.x0 ?? 0, o.x1 ?? W), H + 20, a.colors), k.anim(body, d, { ease: 'linear', delay: -k.between(0, d) }))
+    s += g(sprite(a.rows, px, spread(k, o.x0 ?? 0, o.x1 ?? W), H + 20, a.colors), k.anim(body, d, { ease: 'linear', delay: -k.between(0, d) }))
   }
 
   return s
@@ -134,7 +154,7 @@ export function lift(k: Kit, n: number, arts: readonly Art[], px: number, o: Fal
 export function twinkle(k: Kit, n: number, x0: number, x1: number, y0: number, y1: number, colors: readonly string[], px = 4): string {
   let s = ''
   for (let i = 0; i < n; i++) {
-    s += g(sprite(['.c.', 'ccc', '.c.'], px, k.between(x0, x1), k.between(y0, y1), { c: k.pick(colors) }), k.pulse(0.1, 1, k.between(2.5, 5), -k.between(0, 5)))
+    s += g(sprite(['.c.', 'ccc', '.c.'], px, spread(k, x0, x1), k.between(y0, y1), { c: k.pick(colors) }), k.pulse(0.15, 1, k.between(3, 5.5), -k.between(0, 5)))
   }
 
   return s

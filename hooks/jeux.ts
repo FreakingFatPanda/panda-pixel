@@ -154,8 +154,8 @@ export const JEUX: readonly Episode[] = [
     not: [...NO_SKY, 'espace'],
     draw(k) {
       const paw = [CX + 90, CY + 20] as const
-      const kx = CX - 380
-      const ky = 160
+      const kx = CX + 200
+      const ky = 220
       const kite = sprite(['...r...', '..rry..', '.rrryy.', 'rrrryyy', '.bbbgg.', '..bbg..', '...b...'], 9, kx, ky, { r: '#e8433a', y: '#ffe14a', b: '#4f8ad6', g: '#58d66a' })
       let tail = ''
       for (let i = 0; i < 5; i++) {
@@ -267,13 +267,13 @@ export const JEUX: readonly Episode[] = [
     kind: 'activite',
     not: DRY,
     draw(k) {
-      const x = CX - 150
+      const x = CX + 150
       const fire = { y: '#ffe14a', o: '#ff7a2a', r: '#e8433a' }
       const logs = sprite(['bb....bb', '.bbbbbb.', 'bbbbbbbb'], 8, x, GROUND - 24, { b: '#7a4a22' })
       const flames = flick(k, [sprite(['...y....', '..yoy...', '.yoroy..', '.orrro..'], 8, x, GROUND - 56, fire), sprite(['....y...', '...yoy..', '..yoroy.', '..orrro.'], 8, x - 6, GROUND - 56, fire)], 0.4)
       const glow = g(sprite(disc(8, 'h'), 10, x - 46, GROUND - 120, { h: '#ffb04a22' }), k.pulse(0.6, 1, 2.6))
       const sparks = puffs(k, 5, { rows: ['o'], colors: fire }, 4, x + 30, GROUND - 60, { dur: 2, dy: 120, spread: 20 })
-      const stick = line(CX + 10, CY + 60, x + 60, GROUND - 70, '#8a5a34', 4) + rectEl(x + 50, GROUND - 80, 14, 12, '#fff6ea')
+      const stick = line(CX + 90, CY + 60, x + 4, GROUND - 70, '#8a5a34', 4) + rectEl(x - 6, GROUND - 80, 14, 12, '#fff6ea')
 
       return { right: glow + logs + flames + sparks + stick }
     },
@@ -286,9 +286,9 @@ export const JEUX: readonly Episode[] = [
     draw(k) {
       const x = CX - 110
       const scope = line(x + 20, GROUND, x + 40, GROUND - 60, '#5a6070', 4) + line(x + 60, GROUND, x + 40, GROUND - 60, '#5a6070', 4) + g(sprite(['......bb', '....bbbb', '..bbbbb.', 'bbbbb...', '.bb.....'], 8, x + 10, GROUND - 110, { b: '#4f6fd6' }), '')
-      const target = g(sprite(over(disc(5, 'p'), ['', '', 'qqqqqqqqqq', '', '', 'qqqqqqqqqq'], 0, 0), 8, x - 420, 120, { p: '#ffb070', q: '#e8905a' }), k.pulse(0.6, 1, 5))
+      const target = g(sprite(over(disc(5, 'p'), ['', '', 'qqqqqqqqqq', '', '', 'qqqqqqqqqq'], 0, 0), 8, x + 330, 210, { p: '#ffb070', q: '#e8905a' }), k.pulse(0.6, 1, 5))
 
-      return { right: scope + target + twinkle(k, 10, x - 600, x + 100, 60, 360, ['#ffffff', '#fff3a8']) }
+      return { right: scope + target + twinkle(k, 10, x + 40, x + 420, 40, 320, ['#ffffff', '#fff3a8']) }
     },
   },
   {
@@ -304,23 +304,6 @@ export const JEUX: readonly Episode[] = [
       const z = puffs(k, 3, { rows: ['ZZZZ', '..Z.', '.Z..', 'ZZZZ'] }, 5, 260, GROUND - 230, { dur: 4, dy: 90 })
 
       return { left: posts + g(head + body + net, k.keys([[0, 'transform:rotate(-3deg)'], [100, 'transform:rotate(3deg)']], 2.6, { alt: true, origin: '335px 590px', view: true })) + z }
-    },
-  },
-  {
-    id: 'pique-nique',
-    name: 'pique-nique sur la nappe à carreaux',
-    kind: 'activite',
-    not: OUTSIDE,
-    draw(k) {
-      let cloth = ''
-      for (let r = 0; r < 3; r++) {
-        cloth += [...'rwrwrwrwrwrwrw'].map((_, i) => ((i + r) % 2 === 0 ? 'r' : 'w')).join('') + (r < 2 ? '|' : '')
-      }
-      const x = AX + 210
-      const basket = sprite(['..kkkk..', '.k....k.', 'bbbbbbbb', 'bBbBbBbB', 'bbbbbbbb'], 7, x + 30, GROUND - 50, { k: '#8a5a34', b: '#c9924a', B: '#a8743a' })
-      const food = sprite(['.a.', 'aaa', 'aaa'], 7, x + 100, GROUND - 24, { a: '#e8433a' }) + sprite(['ssss', 'gggg', 'ssss'], 7, x + 130, GROUND - 24, { s: '#f3d9a8', g: '#7fd67a' })
-
-      return { left: sprite(cloth.split('|'), 14, x, GROUND - 6, { r: '#e8433a', w: '#ffffff' }) + basket + food + twinkle(k, 3, x, x + 200, GROUND - 100, GROUND - 40, ['#ffe14a']) }
     },
   },
   {
@@ -407,25 +390,6 @@ export const JEUX: readonly Episode[] = [
       ]
 
       return { right: parts.map((p, i) => g(p, k.window(0.05 + i * 0.18, 0.95, dur))).join('') }
-    },
-  },
-  {
-    id: 'chateau-sable',
-    name: 'le petit panda construit un château de sable',
-    kind: 'activite',
-    where: ['plage', 'desert'],
-    draw(k) {
-      const x = CX - 190
-      const dur = 20
-      const colors = { s: '#e2c27f', d: '#c9a560', f: '#e8433a' }
-      const parts = [
-        sprite(['ssssssssssss', 'sdsssdsssdss', 'ssssssssssss'], 8, x, GROUND - 24, colors),
-        sprite(['s.s.....s.s.', 'ssss....ssss', 'ssss....ssss'], 8, x, GROUND - 48, colors),
-        sprite(['...f....', '...ff...', '...s....', '..s.s...', '..sss...', '..sss...'], 8, x + 32, GROUND - 96, colors),
-      ]
-      const bucket = sprite(['b.....b', 'bbbbbbb', '.bbbbb.', '.bbbbb.'], 6, x + 110, GROUND - 24, { b: '#4fb6ff' })
-
-      return { right: parts.map((p, i) => g(p, k.window(0.05 + i * 0.25, 0.95, dur))).join('') + bucket }
     },
   },
   {
@@ -614,7 +578,7 @@ export const JEUX: readonly Episode[] = [
     name: 'cérémonie du thé',
     kind: 'activite',
     draw(k) {
-      const x = CX - 170
+      const x = CX + 112
       const table = sprite(['tttttttttttttt', '.t..........t.', '.t..........t.'], 8, x, GROUND - 24, { t: '#7a4a2e' })
       const pot = sprite(['...kk...', '.pppppp.', 'pppppppps', 'pppppppp.', '.pppppp.'], 6, x + 10, GROUND - 54, { p: '#6fae8a', k: '#4a7a5a', s: '#6fae8a' })
       const cups = sprite(['www', '.w.'], 6, x + 70, GROUND - 36, { w: '#fffaf0' }) + sprite(['www', '.w.'], 6, x + 92, GROUND - 36, { w: '#fffaf0' })
@@ -692,17 +656,6 @@ export const JEUX: readonly Episode[] = [
       const mini = g(sprite(CUB, 4, AX + 200, AY + 60), k.keys([[0, 'transform:translateY(0)'], [100, 'transform:translateY(-8px)']], 0.5, { alt: true }))
 
       return { left: mini + puffs(k, 3, { rows: HEART }, 3, AX + 100, AY - 30, { dur: 2.6, dy: 80 }) }
-    },
-  },
-  {
-    id: 'calin',
-    name: 'gros câlin entre les deux pandas',
-    kind: 'activite',
-    hide: ['B'],
-    draw(k) {
-      const hug = sprite(CUB_UP, 6, AX + 210, GROUND - 84)
-
-      return { left: hug + puffs(k, 4, { rows: HEART }, 4, AX + 200, AY - 40, { dur: 3, dy: 110, spread: 40 }) }
     },
   },
 ]

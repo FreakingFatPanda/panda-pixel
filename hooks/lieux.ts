@@ -1,7 +1,7 @@
 // Episodes that belong to one place.
 
 import { CX, CY, flick, line, puffs, ring, trip, unwrap, type Episode } from './ep'
-import { GROUND, W, disc, ell, flipX, g, over, rectEl, sprite, type Pt, type Rows } from './pix'
+import { GROUND, disc, ell, flipX, g, over, sprite, type Pt, type Rows } from './pix'
 import { NOTE } from './sprites'
 
 const MINI_HEAD: Rows = ['.K..K.', 'KWWWWK', 'WKWWKW', '.WWWW.']
@@ -36,21 +36,6 @@ export const LIEUX: readonly Episode[] = [
     },
   },
   {
-    id: 'mouettes',
-    name: 'des mouettes tournent au-dessus de la mer',
-    kind: 'lieu',
-    where: ['plage', 'iles'],
-    draw(k) {
-      let s = ''
-      for (let i = 0; i < 3; i++) {
-        const gull = sprite(['ww...ww', '.wwkww.', '...w...'], 6, 760, 200, { w: '#ffffff', k: '#ffb02a' })
-        s += g(gull, k.move(circle(0, 0, 260 - i * 50, 80 - i * 10), 14 + i * 3, { ease: 'linear', delay: -i * 4 }))
-      }
-
-      return { back: s }
-    },
-  },
-  {
     id: 'bateau',
     name: 'un bateau pirate au drapeau panda passe au large',
     kind: 'lieu',
@@ -63,35 +48,6 @@ export const LIEUX: readonly Episode[] = [
         sprite(MINI_HEAD, 4, x + 52, 520)
 
       return { back: trip(k, g(ship, k.keys([[0, 'transform:rotate(-3deg)'], [100, 'transform:rotate(3deg)']], 2.4, { alt: true, origin: '50% 100%' })), x, 112, { dur: 70, delay: -25 }) }
-    },
-  },
-  {
-    id: 'dauphins',
-    name: 'des dauphins sautent hors de l’eau',
-    kind: 'lieu',
-    where: ['plage'],
-    draw(k) {
-      let s = ''
-      ;[560, 760, 980].forEach((x, i) => {
-        const fin = sprite(['......dd..', '.dddddddd.', 'dddddddddw', '.lllllll..', 'd.........'], 7, x, 640, { d: '#5a8fc0', l: '#d6e6f5', w: '#1d1d22' })
-        s += g(
-          fin,
-          k.keys(
-            [
-              [0, 'transform:translate(-60px,60px) rotate(-40deg);opacity:0'],
-              [10, 'opacity:1'],
-              [25, 'transform:translate(0,-90px) rotate(0deg);opacity:1'],
-              [40, 'transform:translate(60px,60px) rotate(40deg);opacity:1'],
-              [45, 'transform:translate(60px,60px) rotate(40deg);opacity:0'],
-              [100, 'transform:translate(60px,60px) rotate(40deg);opacity:0'],
-            ],
-            5,
-            { delay: -i * 1.6 },
-          ),
-        )
-      })
-
-      return { back: s }
     },
   },
   // ---------- the Moon ----------
@@ -118,29 +74,6 @@ export const LIEUX: readonly Episode[] = [
       const rover = sprite(['.....k.......', '....kkk......', '.....k.......', '.ssssssssss..', 'sssbbsssssss.', 'ssssssssssss.', '.o..o...o..o.'], 7, x, GROUND - 49, { k: '#9aa3b5', s: '#d6dde8', b: '#4fd6ff', o: '#3a3f4a' })
 
       return { back: trip(k, g(rover, k.bob(-2, 0.4)), x, 91, { dur: 40, gap: 0.3, delay: -12 }) }
-    },
-  },
-  {
-    id: 'alien',
-    name: 'un petit extraterrestre fait coucou derrière un cratère',
-    kind: 'lieu',
-    where: ['espace'],
-    draw(k) {
-      const x = 1040
-      const alien = sprite(['.a....a.', '..a..a..', '.gggggg.', 'gkkggkkg', 'gkwggkwg', 'gggggggg', '.gg..gg.'], 7, x, GROUND - 49, { a: '#7dff8a', g: '#7dff8a', k: '#1d1d22', w: '#ffffff' })
-      const wave = g(sprite(['g', 'g', 'g'], 7, x + 56, GROUND - 70, { g: '#7dff8a' }), k.keys([[0, 'transform:rotate(-30deg)'], [100, 'transform:rotate(30deg)']], 0.5, { alt: true, origin: '50% 100%' }))
-      const peek = k.keys(
-        [
-          [0, 'transform:translateY(50px)'],
-          [20, 'transform:translateY(0)'],
-          [70, 'transform:translateY(0)'],
-          [85, 'transform:translateY(50px)'],
-          [100, 'transform:translateY(50px)'],
-        ],
-        10,
-      )
-
-      return { back: `<defs><clipPath id="al"><rect width="${W}" height="${GROUND}"/></clipPath></defs><g clip-path="url(#al)">${g(alien + wave, peek)}</g>` + sprite(ell(8, 2, 'c').slice(2), 8, x - 30, GROUND - 4, { c: '#9d9aab' }) }
     },
   },
   {
@@ -210,21 +143,6 @@ export const LIEUX: readonly Episode[] = [
       return { back: trip(k, flick(k, [up, down], 0.9), 700, 104, { dur: 46, amp: 30, waves: 1, delay: -18 }) }
     },
   },
-  {
-    id: 'hippocampes',
-    name: 'des hippocampes dansent',
-    kind: 'lieu',
-    where: ['ocean'],
-    draw(k) {
-      let s = ''
-      ;[[540, '#ffd84a'], [620, '#ff9ec4'], [1080, '#9fe0ff']].forEach(([x, c], i) => {
-        const horse = sprite(['.hhh', 'hhkh', '.hhh.', '.hh.', 'hhh.', 'hh..', '.hh.', '..h.', '.h..'], 7, Number(x), 420, { h: String(c), k: '#1d1d22' })
-        s += g(horse, k.bob(-40, 2.6, -i))
-      })
-
-      return { back: s }
-    },
-  },
   // ---------- candy land ----------
   {
     id: 'pain-epice',
@@ -256,42 +174,7 @@ export const LIEUX: readonly Episode[] = [
     },
   },
   // ---------- the cloud kingdom ----------
-  {
-    id: 'anges',
-    name: 'des petits pandas ailés font des loopings',
-    kind: 'lieu',
-    where: ['nuages'],
-    draw(k) {
-      let s = ''
-      for (let i = 0; i < 3; i++) {
-        const x = 700
-        const y = 220
-        const wingsUp = sprite(['ww....ww', '.ww..ww.'], 5, x - 6, y - 4, { w: '#ffffff' })
-        const wingsDown = sprite(['........', 'www..www'], 5, x - 6, y + 4, { w: '#ffffff' })
-        const angel = flick(k, [wingsUp, wingsDown], 0.3) + sprite(MINI_HEAD, 6, x, y) + sprite(['.yyyy.'], 6, x, y - 12, { y: '#ffe14a' })
-        s += g(angel, k.move(circle(0, 0, 300, 110), 16, { ease: 'linear', delay: -i * 5.3 }))
-      }
-
-      return { back: s }
-    },
-  },
   // ---------- the enchanted forest ----------
-  {
-    id: 'chouette',
-    name: 'une chouette cligne des yeux sur une branche',
-    kind: 'lieu',
-    where: ['foret', 'bambou', 'cerisiers'],
-    draw(k) {
-      const x = 560
-      const y = 360
-      const branch = rectEl(x - 120, y + 64, 260, 12, '#6b4a2e')
-      const colors = { o: '#a8865a', O: '#d6c09a', k: '#1d1d22', y: '#ffd84a', b: '#ff9a3a' }
-      const open = sprite(['o......o', 'oooooooo', 'oykooyko', 'oooobooo', 'oOOOOOOo', 'oOOOOOOo', '.oooooo.', '..b..b..'], 8, x, y, colors)
-      const shut = sprite(['o......o', 'oooooooo', 'okkookko', 'oooobooo', 'oOOOOOOo', 'oOOOOOOo', '.oooooo.', '..b..b..'], 8, x, y, colors)
-
-      return { back: branch + flick(k, [open, open, open, shut], 1.2) }
-    },
-  },
   {
     id: 'feux-follets',
     name: 'des feux follets bleus flottent en file',
@@ -321,17 +204,6 @@ export const LIEUX: readonly Episode[] = [
       }
 
       return { back: trip(k, g(s, k.bob(-3, 0.8)), 700, 255, { dur: 80, back: true, delay: -30 }) }
-    },
-  },
-  {
-    id: 'mirage',
-    name: 'un mirage d’oasis tremble à l’horizon',
-    kind: 'lieu',
-    where: ['desert'],
-    draw(k) {
-      const oasis = sprite(ell(12, 2, 'w'), 10, 560, 590, { w: '#7fd0f0' }) + sprite(['.ll.ll.', 'll.l.ll', '...t...', '...t...', '...t...'], 10, 600, 530, { l: '#4f9a4a', t: '#8a6a3a' })
-
-      return { back: g(g(oasis, k.keys([[0, 'transform:skewX(-4deg)'], [100, 'transform:skewX(4deg)']], 0.9, { alt: true })), k.pulse(0.15, 0.65, 8)) }
     },
   },
   {
@@ -365,32 +237,6 @@ export const LIEUX: readonly Episode[] = [
       const tail = g(sprite(['k', 'k', 'k', 'k'], 6, 86, GROUND - 124, { k: '#22262e' }), k.keys([[0, 'transform:rotate(-30deg)'], [100, 'transform:rotate(20deg)']], 1.6, { alt: true, origin: '50% 100%' }))
 
       return { back: cat + tail }
-    },
-  },
-  {
-    id: 'fenetres-coeur',
-    name: 'les fenêtres d’un immeuble dessinent un cœur',
-    kind: 'lieu',
-    where: ['ville'],
-    draw(k) {
-      const x = 560
-      const y = GROUND - 300
-      const heart = ['.XX.XX.', 'XXXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...']
-      let lit = ''
-      let dark = ''
-      for (let r = 0; r < 8; r++) {
-        for (let c = 0; c < 9; c++) {
-          const on = (heart[r - 1] ?? '')[c - 1] === 'X'
-          const rect = rectEl(x + 14 + c * 22, y + 16 + r * 32, 12, 18, on ? 'win' : 'bld1')
-          if (on) {
-            lit += rect
-          } else {
-            dark += rect
-          }
-        }
-      }
-
-      return { back: rectEl(x, y, 220, 300, 'bld2') + dark + g(lit, k.pulse(0.2, 1, 6)) }
     },
   },
   {
@@ -514,20 +360,6 @@ export const LIEUX: readonly Episode[] = [
     },
   },
   // ---------- the others ----------
-  {
-    id: 'grue',
-    name: 'une grue danse dans les bambous',
-    kind: 'lieu',
-    where: ['bambou', 'cerisiers', 'iles'],
-    draw(k) {
-      const x = 560
-      const colors = { w: '#ffffff', k: '#1d1d22', r: '#e8433a', y: '#c9b6a0' }
-      const body = ['......rk', '......kk', '......w.', '.....w..', '..wwww..', '.wwwwwk.', '..www...', '...y.y..', '...y.y..', '...y.y..']
-      const wings = over(body, ['ww.....ww', '.www.www.', '..wwwww..'], -0, 3)
-
-      return { back: flick(k, [sprite(body, 9, x, GROUND - 90, colors), sprite(wings, 9, x, GROUND - 90, colors)], 0.9) }
-    },
-  },
   {
     id: 'ombrelle',
     name: 'le petit panda fait tourner une ombrelle en papier',

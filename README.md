@@ -1,6 +1,6 @@
 # Panda Pixel 🐼
 
-Un thème pour l'app Claude Desktop : deux pandas en pixel art vivent derrière la conversation. Ils voyagent dans 14 lieux, plus de 150 petites histoires s'y jouent, et ils réagissent à ce que fait Claude.
+Un thème pour l'app Claude Desktop : deux pandas en pixel art vivent derrière la conversation. Ils voyagent dans 14 lieux, plus de 130 petites histoires s'y jouent, et ils réagissent à ce que fait Claude.
 
 ## Ce qu'il fait
 
@@ -25,27 +25,35 @@ Les pandas changent de lieu tout seuls, environ tous les 6 épisodes. À chaque 
 | la grotte de cristal | `cristaux` ou `grotte` |
 | le jardin des cerisiers | `cerisiers` ou `japon` |
 
-**156 épisodes**
+**132 épisodes**
 
-Un nouvel épisode commence toutes les 1 min 30 (réglable avec `/panda rythme`). Chaque lieu a ses propres épisodes.
+Un nouvel épisode commence toutes les 1 min 30 (réglable avec `/panda rythme`). Chaque lieu a ses propres épisodes. Les scènes se jouent surtout sur les côtés de l'écran, là où la conversation ne les cache pas.
 
 | Famille | Nombre | Exemples |
 | --- | --- | --- |
-| Dans le ciel | 21 | soucoupe volante, dragon, baleine dans les nuages, phénix, cigogne qui apporte un bébé panda |
-| La nuit | 8 | aurore boréale, éclipse, galaxie, constellation en forme de panda, pluie d'étoiles filantes |
+| Dans le ciel | 19 | dragon, licorne, baleine dans les nuages, phénix, cigogne qui apporte un bébé panda |
+| La nuit | 7 | aurore boréale, éclipse, galaxie, comète, pluie d'étoiles filantes |
 | Météo | 17 | double arc-en-ciel, pluie de bonbons, lanternes célestes, raviolis qui tombent du ciel |
-| Magie | 16 | portail, œuf de dragon, fée, panda géant à l'horizon, golem, lampe magique, téléportation |
-| En balade | 22 | renard, tortue, conga de petits pandas, panda détective, chevalier contre petit dragon |
-| Activités | 39 | guitare, DJ, peinture, ramen, karaté, surf, ping-pong, feu de camp, cache-cache |
-| Selon le lieu | 33 | bateau pirate, rover lunaire, pieuvre, chameaux, dragon de lave, yéti, luge |
+| Magie | 10 | château dans les nuages, œuf de dragon, fée, fantôme, golem, téléportation |
+| En balade | 19 | renard, tortue, conga de petits pandas, panda roux, chevalier contre petit dragon |
+| Activités | 36 | guitare, DJ, peinture, ramen, karaté, surf, ping-pong, feu de camp, cache-cache |
+| Selon le lieu | 24 | bateau pirate, rover lunaire, pieuvre, chameaux, dragon de lave, yéti, luge |
 
 **Le décor**
 - Jour en mode clair, nuit en mode sombre. La nuit, les pandas dorment, sauf s'ils sont occupés.
 - Les saisons suivent la date : neige en hiver, pétales au printemps, lucioles en été, feuilles en automne.
 - Les fêtes aussi : bonnets à Noël, citrouille à Halloween, feux d'artifice au Nouvel An, cœurs à la Saint-Valentin.
 
-**Les pandas réagissent à la conversation (33 réactions)**
-- Pendant que Claude travaille, les pandas sont occupés : ils réfléchissent, tapent à l'ordinateur, font tourner des engrenages, ont une idée ou empilent des cubes.
+**Les pandas réagissent à la conversation (40 réactions)**
+- Pendant que Claude travaille, les pandas font ce qui correspond à l'outil utilisé :
+  - une commande : ils tapent à l'ordinateur ;
+  - une recherche ou une page web : ils cherchent avec des jumelles ;
+  - une modification de fichier : ils peignent un tableau ;
+  - une lecture ou une recherche dans les fichiers : ils lisent avec une loupe ;
+  - un sous-agent : ils font tourner des engrenages ;
+  - un plan ou une liste de tâches : ils empilent des cubes ;
+  - une question pour vous : ils se posent des questions.
+- Quand une commande lance des tests, ils sautent de joie si les tests passent, et ils sont perplexes s'ils échouent.
 - Tous les 4 appels d'outils, un morceau de bambou mangé s'ajoute à la pile.
 - Quand une réponse se termine, c'est la fête : confettis, danse, ballons, trophée, tope-là… Après une réponse de plus d'une minute et demie, c'est la grande fête : feu d'artifice, parade ou arc-en-ciel.
 - En cas d'erreur, c'est un « oups » : culbute, peau de banane, bonk, nuage de fumée ou glace tombée.
@@ -54,6 +62,11 @@ Un nouvel épisode commence toutes les 1 min 30 (réglable avec `/panda rythme`)
   - à gauche, le grand panda fait un câlin, rougit, dit salut ou éclate de rire ;
   - à droite, le petit fait un salto, une roulade, un bisou ou une toupie ;
   - en haut, un épisode du ciel commence.
+
+**Des transitions douces**
+- Un épisode s'efface en fondu pendant que le suivant apparaît.
+- Pour changer de lieu, la scène s'estompe puis le nouveau lieu apparaît en douceur.
+- Les animations sont plus lentes et plus douces, pour ne pas distraire.
 
 **Le reste du thème**
 - Des couleurs vert bambou dans toute l'interface.
@@ -99,16 +112,19 @@ Dans l'app Claude Desktop : cliquez sur **+** à côté de la zone de message, p
 
 Il faut une version de Claude Desktop qui affiche les fonds animés des plugins. Le thème ne s'affiche pas dans le terminal.
 
+Dans une nouvelle session, le fond apparaît au premier message envoyé : avant, l'app n'a pas encore démarré la session, donc le mod ne tourne pas encore.
+
 ## Accessibilité
 
-- Aucun clignotement rapide.
+- Aucun clignotement rapide, et aucune animation brusque : les changements se font en fondu.
 - Si votre système demande de réduire les animations, la scène reste immobile et lisible.
 
 ## Vie privée
 
 Le mod n'envoie rien sur le réseau. Il garde seulement vos choix dans le stockage local du plugin : saison, fête, lieu, rythme, thème activé ou non. Il ne lit pas le contenu des messages. Il réagit seulement :
 - au début et à la fin des réponses ;
-- au nombre d'appels d'outils ;
+- au nom de chaque outil utilisé et au nombre d'appels ;
+- pour une commande, au fait qu'elle lance des tests ou non (le texte de la commande n'est ni gardé ni envoyé) ;
 - aux clics sur le fond.
 
 ## Licence

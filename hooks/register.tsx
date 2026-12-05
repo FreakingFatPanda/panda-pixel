@@ -1,11 +1,11 @@
 import type { Hook, Register, ThemeMessageRule, ThemeSetArgs, ThemeSound, ThemeStyle } from 'claude-code'
 
-import type { PandaBiome, PandaMood, PandaSeason, PandaSpecial } from '../types'
+import type { PandaBiome, PandaMood, PandaReact, PandaScene, PandaSeason, PandaSpecial } from '../types'
 import { BIOMES, BIOME_IDS } from './biomes'
 import { EPISODES, KIND_NAMES, episode, episodesFor, fits, skyFor } from './events'
 import { makeColors } from './make-colors.js'
 import { variantCount } from './moods'
-import { MAX_PILE, SCENE_ID, SEASONS, SPECIALS, buildScene, describe, seasonOf, specialOf } from './scene'
+import { LEAVE, MAX_PILE, SCENE_ID, SEASONS, SPECIALS, buildScene, describe, seasonOf, specialOf, type SceneOptions } from './scene'
 
 // ---------- the look ----------
 
@@ -115,15 +115,14 @@ const UNPAINTED = problems.find(line => line.startsWith("Desktop won't paint"))
 
 // ---------- state ----------
 
-const MOOD = { plugin: 'panda-pixel', key: 'mood' } as const
-const VARIANT = { plugin: 'panda-pixel', key: 'variant' } as const
+const REACT = { plugin: 'panda-pixel', key: 'react' } as const
+const BUSY = { plugin: 'panda-pixel', key: 'busy' } as const
 const WORKING = { plugin: 'panda-pixel', key: 'working' } as const
 const PILE = { plugin: 'panda-pixel', key: 'pile' } as const
 const TOOLS = { plugin: 'panda-pixel', key: 'tools' } as const
 const SEASON = { plugin: 'panda-pixel', key: 'season' } as const
 const SPECIAL = { plugin: 'panda-pixel', key: 'special' } as const
-const BIOME = { plugin: 'panda-pixel', key: 'biome' } as const
-const EPISODE = { plugin: 'panda-pixel', key: 'episode' } as const
+const SCENE = { plugin: 'panda-pixel', key: 'scene' } as const
 const TICK = { plugin: 'panda-pixel', key: 'tick' } as const
 
 // Kept across sessions.
@@ -137,8 +136,17 @@ const PACE_KEY = 'rythme'
 const TOOLS_PER_PIECE = 4
 const TRAVEL_EVERY = 6
 const PACES: Readonly<Record<string, number>> = { rapide: 40_000, normal: 90_000, lent: 180_000 }
+// A busy look stays at least this long before the next tool changes it.
+const BUSY_DWELL = 6_000
 
 const ALIASES: Readonly<Record<string, PandaBiome>> = { lune: 'espace', mer: 'ocean', neige: 'montagne', bambous: 'bambou', japon: 'cerisiers', grotte: 'cristaux', ciel: 'nuages', toits: 'ville' }
+
+const CALM: PandaReact = { mood: 'idle', variant: 0, at: 0, prev: 'idle', prevVariant: 0, prevAt: 0 }
+const HOME: PandaScene = { biome: 'bambou', biomeAt: 0, leavingAt: 0, episode: 'arrivee', episodeAt: 0, prev: '', prevAt: 0 }
+
+// A command that runs tests, whatever the language.
+const TESTS =
+  /\b(?:(?:npm|pnpm|yarn|bun)\s+(?:run\s+)?test|pytest|jest|vitest|mocha|rspec|phpunit|ctest|(?:cargo|go|dotnet|mix|deno|swift|flutter)\s+test|python3?\s+-m\s+(?:pytest|unittest)|claude\s+plugin\s+test|Invoke-Pester|gradlew?\s+test|mvn\s+test)\b/i
 
 const HELP = [
   'Panda Pixel 🐼',
@@ -178,37 +186,100 @@ function pick<T>(list: readonly T[]): T | undefined {
   return list[Math.floor(Math.random() * list.length)]
 }
 
+// Which busy look fits a tool: 1 at the computer, 2 the gears, 3 an idea,
+// 5 questions, 6 binoculars, 7 painting, 8 reading with a magnifier, 0 thinking.
+function busyFor(tool: string): number {
+  if (/^(?:Bash|PowerShell|Monitor)$/.test(tool)) {
+    return 1
+  }
+  if (/^(?:WebFetch|WebSearch)$/.test(tool) || /browser|chrome|web|fetch/i.test(tool)) {
+    return 6
+  }
+  if (/^(?:Edit|Write|NotebookEdit)$/.test(tool)) {
+    return 7
+  }
+  if (/^(?:Read|Grep|Glob|LSP|ToolSearch)$/.test(tool)) {
+    return 8
+  }
+  if (/^(?:Agent|SendMessage|Workflow)$/.test(tool)) {
+    return 2
+  }
+  if (tool === 'AskUserQuestion') {
+    return 5
+  }
+
+  return /^(?:TodoWrite|Skill|EnterPlanMode|ExitPlanMode)$/.test(tool) || /update_plan|wrap_up/.test(tool) ? 3 : 0
+}
+
 type Dollar = Parameters<Hook<'session.start'>>[0]
 
 // ---------- hooks ----------
 
 let timer: { cancel: () => void } | undefined  // the episode clock; a reload starts a new one
 
-// Sets the mood with one of its ways, at random.
-async function react($: Dollar, mood: PandaMood): Promise<number> {
-  await $.state.set(VARIANT, Math.floor(Math.random() * variantCount(mood)))
-  const { version } = await $.state.set(MOOD, mood)
+async function reactOf($: Dollar): Promise<PandaReact> {
+  const { value } = await $.state.get(REACT)
+
+  return value ?? CALM
+}
+
+async function sceneOf($: Dollar): Promise<PandaScene> {
+  const { value } = await $.state.get(SCENE)
+
+  return value ?? HOME
+}
+
+// Sets the mood with one of its ways (at random unless named); the reaction
+// before it fades out.
+async function react($: Dollar, mood: PandaMood, variant?: number): Promise<number> {
+  const was = await reactOf($)
+  const now = await $.clock.now()
+  const way = variant ?? Math.floor(Math.random() * variantCount(mood))
+  const { version } = await $.state.set(REACT, { mood, variant: way, at: now, prev: was.mood, prevVariant: was.variant, prevAt: was.at })
 
   return version
 }
 
 // Back to calm (or to work) after a reaction, unless the mood moved on.
+async function calm($: Dollar, version: number): Promise<void> {
+  const { value: working = false } = await $.state.get(WORKING)
+  const { value: busy = 0 } = await $.state.get(BUSY)
+  const was = await reactOf($)
+  const now = await $.clock.now()
+  await $.state.set(REACT, { mood: working ? 'busy' : 'idle', variant: working ? busy : 0, at: now, prev: was.mood, prevVariant: was.variant, prevAt: was.at }, { ifVersion: version })
+}
+
 function settle($: Dollar, version: number, ms: number): void {
   $.clock.after(ms, () => {
-    void $.state.get(WORKING).then(({ value: working = false }) => $.state.set(MOOD, working ? 'busy' : 'idle', { ifVersion: version }))
+    void calm($, version)
   })
 }
 
+function wait($: Dollar, ms: number): Promise<void> {
+  return new Promise(resolve => {
+    $.clock.after(ms, () => resolve())
+  })
+}
+
+// Plays an episode, the one before fading out as it fades in. Somewhere else,
+// the picture first fades away, then comes back there.
 async function play($: Dollar, id: string, place?: PandaBiome): Promise<void> {
-  await $.state.set(EPISODE, id)
-  if (place !== undefined) {
-    await $.state.set(BIOME, place)
+  const s = await sceneOf($)
+  if (place !== undefined && place !== s.biome) {
+    await $.state.set(SCENE, { ...s, leavingAt: await $.clock.now() })
+    await wait($, LEAVE * 1000)
+    const at = await $.clock.now()
+    await $.state.set(SCENE, { biome: place, biomeAt: at, leavingAt: 0, episode: id, episodeAt: at, prev: '', prevAt: 0 })
     await $.store.set(LAST_KEY, place)
+
+    return
   }
+  const at = await $.clock.now()
+  await $.state.set(SCENE, { ...s, leavingAt: 0, episode: id, episodeAt: at, prev: s.episode, prevAt: s.episodeAt })
 }
 
 async function travel($: Dollar, to?: PandaBiome): Promise<PandaBiome> {
-  const { value: here = 'bambou' } = await $.state.get(BIOME)
+  const { biome: here } = await sceneOf($)
   const place = to ?? pick(BIOME_IDS.filter(b => b !== here)) ?? 'bambou'
   await play($, 'arrivee', place)
 
@@ -225,9 +296,8 @@ async function step($: Dollar): Promise<void> {
 
     return
   }
-  const { value: here = 'bambou' } = await $.state.get(BIOME)
-  const { value: now = '' } = await $.state.get(EPISODE)
-  const chosen = pick(episodesFor(here).filter(e => e.id !== now))
+  const s = await sceneOf($)
+  const chosen = pick(episodesFor(s.biome).filter(e => e.id !== s.episode))
   if (chosen !== undefined) {
     await play($, chosen.id)
   }
@@ -251,22 +321,24 @@ export const register: Register = on => {
     const special = await $.store.get(SPECIAL_KEY)
     const fixed = await $.store.get(PLACE_KEY)
     const last = await $.store.get(LAST_KEY)
+    const now = await $.clock.now()
     await $.state.set(SEASON, typeof season === 'string' && isSeason(season) ? season : 'auto')
     await $.state.set(SPECIAL, typeof special === 'string' && isSpecial(special) ? special : 'auto')
-    await $.state.set(MOOD, 'idle')
-    await $.state.set(VARIANT, 0)
+    await $.state.set(REACT, { ...CALM, at: now, prevAt: now })
+    await $.state.set(BUSY, 0)
     await $.state.set(WORKING, false)
 
     // A reload keeps the session's place and episode; a new session starts
-    // where the last one was, or where the person settled.
-    const { value: here } = await $.state.get(BIOME)
+    // where the last one was, or where the person settled, coming in softly.
+    const { value: here } = await $.state.get(SCENE)
     if (here === undefined) {
       const start = (typeof fixed === 'string' ? biomeOf(fixed) : undefined) ?? (typeof last === 'string' ? biomeOf(last) : undefined) ?? 'bambou'
-      await $.state.set(BIOME, start)
+      await $.state.set(SCENE, { biome: start, biomeAt: now, leavingAt: 0, episode: pick(episodesFor(start))?.id ?? 'arrivee', episodeAt: now, prev: '', prevAt: 0 })
       await $.state.set(TICK, 0)
       await $.state.set(PILE, 0)
       await $.state.set(TOOLS, 0)
-      await $.state.set(EPISODE, pick(episodesFor(start))?.id ?? 'arrivee')
+    } else if (here.leavingAt > 0) {
+      await $.state.set(SCENE, { ...here, leavingAt: 0 })
     }
     await startTimer($)
 
@@ -294,16 +366,39 @@ export const register: Register = on => {
     return next(e)
   })
 
-  // Claude starts working: the pandas get busy.
+  // Claude starts working: the pandas think first.
   on('turn.start', async ($, e, next) => {
     if (e.agentId !== undefined) {
       return next(e)
     }
     await $.state.set(WORKING, true)
-    await react($, 'busy')
+    await $.state.set(BUSY, 0)
+    await react($, 'busy', 0)
 
     return next(e)
   })
+
+  // Each tool has its busy look: at the computer for a command, binoculars on
+  // the web, painting for an edit, a magnifier for reading. Tests that pass or
+  // fail get a word of their own. Only the tool's name and, for a command,
+  // whether it runs tests are read; nothing leaves the computer.
+  on('tool.call', async ($, e, next) => {
+    const way = busyFor(e.tool)
+    await $.state.set(BUSY, way)
+    const was = await reactOf($)
+    const now = await $.clock.now()
+    if (was.mood === 'busy' && was.variant !== way && now - was.at >= BUSY_DWELL) {
+      await react($, 'busy', way)
+    }
+    const result = await next(e)
+    const command = 'command' in e && typeof e.command === 'string' ? e.command : ''
+    if (command !== '' && TESTS.test(command)) {
+      const version = await react($, result.isError === true ? 'testko' : 'testok')
+      settle($, version, 6_000)
+    }
+
+    return result
+  }).catch(($, e, next) => next(e))
 
   // Every few tool results, one more piece of bamboo on the pile.
   on('session.append', { door: 'tool-result' }, async ($, e, next) => {
@@ -342,9 +437,8 @@ export const register: Register = on => {
         const version = await react($, e.x < 0.34 ? 'petL' : 'petR')
         settle($, version, 5_500)
       } else if (e.y < 0.5) {
-        const { value: here = 'bambou' } = await $.state.get(BIOME)
-        const { value: now = '' } = await $.state.get(EPISODE)
-        const chosen = pick(skyFor(here).filter(x => x.id !== now))
+        const s = await sceneOf($)
+        const chosen = pick(skyFor(s.biome).filter(x => x.id !== s.episode))
         if (chosen !== undefined) {
           await play($, chosen.id)
         }
@@ -404,8 +498,8 @@ export const register: Register = on => {
     }
 
     if (verb === 'hasard') {
-      const { value: here = 'bambou' } = await $.state.get(BIOME)
-      const chosen = pick(episodesFor(here))
+      const s = await sceneOf($)
+      const chosen = pick(episodesFor(s.biome).filter(x => x.id !== s.episode))
       if (chosen !== undefined) {
         await play($, chosen.id)
       }
@@ -431,8 +525,8 @@ export const register: Register = on => {
       if (ep === undefined) {
         return { text: `Je ne connais pas l’épisode « ${arg} ». /panda events pour la liste.` }
       }
-      const { value: here = 'bambou' } = await $.state.get(BIOME)
-      const place = fits(ep, here) ? undefined : BIOME_IDS.find(b => fits(ep, b))
+      const s = await sceneOf($)
+      const place = fits(ep, s.biome) ? undefined : BIOME_IDS.find(b => fits(ep, b))
       await play($, ep.id, place)
 
       return { text: `▶ ${ep.name}${place === undefined ? '' : ` (direction ${BIOMES[place].name})`}` }
@@ -482,27 +576,39 @@ export const register: Register = on => {
     return { text: set.isDrawn ? 'Thème Panda Pixel activé 🐼  (/panda aide pour la suite)' : `Thème envoyé, mais rien ne s’affiche : ${set.reason}` }
   })
 
+  // Each redraw says how long each part has been playing, so the picture goes
+  // on where it was and only what changed fades in or out.
   on('ui.render', { component: 'Backdrop' }, async ($, e, next) => {
     if ((e.surface !== 'desktop' && e.surface !== 'mobile') || e.props.scene !== SCENE_ID) {
       return next(e)
     }
-    const { value: mood = 'idle' } = await $.state.get(MOOD)
-    const { value: variant = 0 } = await $.state.get(VARIANT)
+    const r = await reactOf($)
+    const s = await sceneOf($)
     const { value: pile = 0 } = await $.state.get(PILE)
     const { value: season = 'auto' } = await $.state.get(SEASON)
     const { value: special = 'auto' } = await $.state.get(SPECIAL)
-    const { value: biome = 'bambou' } = await $.state.get(BIOME)
-    const { value: ep = '' } = await $.state.get(EPISODE)
-    const date = new Date(await $.clock.now())
-    const here = BIOMES[biome] === undefined ? 'bambou' : biome
-    const options = {
-      biome: here,
-      episode: ep,
+    const now = await $.clock.now()
+    const date = new Date(now)
+    const since = (ms: number): number => Math.max(0, (now - ms) / 1000)
+    const leaving = s.leavingAt > 0 && now - s.leavingAt < 8_000
+    const options: SceneOptions = {
+      biome: BIOMES[s.biome] === undefined ? 'bambou' : s.biome,
+      episode: s.episode,
       season: season === 'auto' ? seasonOf(date) : season,
       special: special === 'auto' ? specialOf(date) : special,
-      mood,
-      variant,
+      mood: r.mood,
+      variant: r.variant,
       pile,
+      wall: (now / 1000) % 100_000,
+      epAge: since(s.episodeAt),
+      prevEpisode: s.prev === '' ? undefined : s.prev,
+      prevEpAge: since(s.prevAt),
+      moodAge: since(r.at),
+      prevMood: r.prev,
+      prevVariant: r.prevVariant,
+      prevMoodAge: since(r.prevAt),
+      arriveAge: since(s.biomeAt),
+      leaveAge: leaving ? since(s.leavingAt) : undefined,
     }
     const { Svg } = $.ui.resolve(e)
 

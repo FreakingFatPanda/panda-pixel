@@ -3,7 +3,7 @@
 
 import type { PandaMood } from '../types'
 import { AX, AY, CX, CY, cub, fall, flick, letters, lift, puffs, trip, twinkle, type Art, type Ctx, type Parts } from './ep'
-import { GROUND, disc, g, rectEl, sprite, type Kit } from './pix'
+import { GROUND, disc, g, n, rectEl, sprite, type Kit } from './pix'
 import { BALLOON, BUBBLE, CUB, CUB_UP, DROP, HEART, NOTE, PIECE, STAR } from './sprites'
 
 export type MoodLook = {
@@ -19,7 +19,6 @@ export type MoodLook = {
 
 type Variant = { name: string; draw: (k: Kit, c: Ctx) => Omit<MoodLook, 'name'> }
 
-const FAST = '.chew{animation-duration:1.2s}.bob{animation-duration:1.2s}'
 const CONFETTI: Art[] = ['#ff6b8a', '#ffc93a', '#4fb6ff', '#f7b6c8', '#58d66a', '#e88a2e'].map(c => ({ rows: ['cc', 'cc'], colors: { c } }))
 const BURST = ['#ff5a5a', '#ffd45a', '#6ac8ff', '#7dff8a', '#ff8fd8']
 
@@ -81,10 +80,9 @@ const VARIANTS: Readonly<Record<PandaMood, readonly Variant[]>> = {
       name: 'réfléchit',
       draw: k => ({
         parts: {
-          left: `<g class="think">${sprite(BUBBLE, 8, 150, 450)}${[0, 1, 2].map(i => `<rect class="pK dot" x="${180 + i * 22}" y="470" width="10" height="10" style="animation-delay:${i * 0.4}s"/>`).join('')}</g>`,
+          left: `<g class="think">${sprite(BUBBLE, 8, 150, 450)}${[0, 1, 2].map(i => `<rect class="pK" x="${180 + i * 22}" y="470" width="10" height="10"${k.pulse(0.2, 1, 2.4, i * 0.8)}/>`).join('')}</g>`,
         },
         b: 'pace',
-        css: FAST,
       }),
     },
     {
@@ -103,7 +101,7 @@ const VARIANTS: Readonly<Record<PandaMood, readonly Variant[]>> = {
         }
         const paws = flick(k, [sprite(['KK', 'KK'], 10, x + 30, y + 46) + sprite(['KK', 'KK'], 10, x + 90, y + 50), sprite(['KK', 'KK'], 10, x + 30, y + 50) + sprite(['KK', 'KK'], 10, x + 90, y + 46)], 0.3)
 
-        return { parts: { left: screen + flick(k, [code(0), code(1), code(2)], 0.6) + paws }, css: FAST }
+        return { parts: { left: screen + flick(k, [code(0), code(1), code(2)], 0.9) + paws } }
       },
     },
     {
@@ -116,7 +114,6 @@ const VARIANTS: Readonly<Record<PandaMood, readonly Variant[]>> = {
             g(sprite(gear(3, 'g'), 10, 340, 470, { g: '#7a8396' }), k.spin(2.4)),
         },
         b: 'pace',
-        css: FAST,
       }),
     },
     {
@@ -129,7 +126,7 @@ const VARIANTS: Readonly<Record<PandaMood, readonly Variant[]>> = {
           rays += rectEl(326 + Math.cos(a) * 70, 460 + Math.sin(a) * 70, 10, 10, '#ffe66a')
         }
 
-        return { parts: { left: g(sprite(disc(7, 'h'), 9, 263, 400, { h: '#fff3a844' }) + rays, k.pulse(0, 1, 2.4)) + bulb }, b: 'pace', css: FAST }
+        return { parts: { left: g(sprite(disc(7, 'h'), 9, 263, 400, { h: '#fff3a844' }) + rays, k.pulse(0.2, 1, 3)) + bulb }, b: 'pace' }
       },
     },
     {
@@ -140,7 +137,7 @@ const VARIANTS: Readonly<Record<PandaMood, readonly Variant[]>> = {
           s += g(sprite([...'ssss'].map(() => 'cccc'), 8, CX - 110 + (i % 2) * 6, GROUND - 32 - i * 32, { c }), k.window(0.04 + i * 0.16, 0.95, 10))
         })
 
-        return { parts: { right: s }, css: FAST }
+        return { parts: { right: s } }
       },
     },
     {
@@ -150,7 +147,82 @@ const VARIANTS: Readonly<Record<PandaMood, readonly Variant[]>> = {
           left: puffs(k, 3, { rows: ['.qq.', 'q..q', '...q', '..q.', '....', '..q.'], colors: { q: '#6b5aa8' } }, 6, AX + 100, AY - 30, { dur: 2.8, dy: 100, spread: 60 }),
           right: g(sprite(['.p', 'pp', 'p.'], 7, CX + 100, CY + 40, { p: '#ffd84a' }), k.keys([[0, 'transform:rotate(-12deg)'], [100, 'transform:rotate(12deg)']], 0.4, { alt: true })),
         },
-        css: FAST,
+      }),
+    },
+    {
+      name: 'cherche avec des jumelles',
+      draw: k => ({
+        parts: {
+          left:
+            g(
+              g(sprite(['.kkkk..kkkk.', 'kbbbbkkbbbbk', 'kbwbbkkbwbbk', 'kbbbbkkbbbbk', '.kkkk..kkkk.'], 10, 270, 615, { k: '#2b2f3a', b: '#5d6b80', w: '#d6f4ff' }) + sprite(['KK', 'KK'], 10, 280, 665) + sprite(['KK', 'KK'], 10, 360, 665), k.keys([[0, 'transform:rotate(-5deg)'], [100, 'transform:rotate(5deg)']], 5, { alt: true, origin: '50% 100%' })),
+              ' class="bob"',
+            ) + g(sprite(['..Q..', '.QQQ.', '..Q..'], 5, 150, 520, { Q: '#ffe14a' }), k.pulse(0.1, 1, 4)),
+        },
+        b: 'pace',
+      }),
+    },
+    {
+      name: 'peint un tableau',
+      draw: k => {
+        const easel = sprite(['.l..........l.', '.l..........l.', 'l............l'], 10, 60, GROUND - 30, { l: '#8a5a34' }) + rectEl(60, 560, 140, 130, '#8a5a34') + rectEl(68, 568, 124, 114, '#fbf6e9')
+        const strokes = [
+          rectEl(84, 590, 60, 12, '#4fb6ff'),
+          rectEl(104, 620, 70, 12, '#58d66a'),
+          rectEl(80, 648, 50, 12, '#ff8fb1'),
+          rectEl(140, 652, 34, 20, '#ffd45a'),
+        ]
+          .map((r, i) => g(r, k.window(0.08 + i * 0.2, 0.96, 12)))
+          .join('')
+        const brush = g(sprite(['.p', 'pK', 'KK', 'KK'], 10, 200, 600, { p: '#ff8fb1' }), k.move([[0, 0], [-30, 20], [-10, 50], [-40, 70], [0, 0]], 6))
+
+        return { parts: { left: easel + strokes + brush } }
+      },
+    },
+    {
+      name: 'lit avec une loupe',
+      draw: k => {
+        const book = sprite(['bbbbbbb.bbbbbbb', 'bwwwwwwbwwwwwwb', 'bwlllwwbwllllwb', 'bwwwwwwbwwwwwwb', 'bwllllwbwlllwwb', 'bwwwwwwbwwwwwwb', 'bbbbbbbbbbbbbbb'], 9, AX + 45, GROUND - 92, { b: '#7a4a22', w: '#fbf6e9', l: '#9aa3b5' })
+        const lens = g(sprite(['.rrr.', 'r...r', 'r...r', 'r...r', '.rrr.', '....h', '.....h'], 9, AX + 60, GROUND - 120, { r: '#c9a040', h: '#7a4a22' }), k.move([[0, 0], [40, 10], [80, 0], [40, 26], [0, 10], [0, 0]], 9))
+
+        return { parts: { left: book + lens } }
+      },
+    },
+  ],
+
+  testok: [
+    {
+      name: 'tests réussis',
+      draw: k => ({
+        parts: {
+          left: g(sprite(BUBBLE, 8, 150, 450) + sprite(['.....g', '....gg', 'g..gg.', 'gggg..', '.gg...'], 6, 192, 461, { g: '#2c9d4a' }), ' class="think"'),
+          right: twinkle(k, 6, CX - 40, CX + 140, CY - 100, CY, ['#7dff8a', '#ffffff']),
+        },
+        b: 'jump',
+      }),
+    },
+    {
+      name: 'bravo',
+      draw: k => ({ parts: { left: hearts(k, AX + 110, AY - 20, 2), right: hearts(k, CX + 40, CY - 10, 2) }, a: 'jump' }),
+    },
+  ],
+
+  testko: [
+    {
+      name: 'tests ratés',
+      draw: () => ({
+        parts: {
+          left: g(sprite(BUBBLE, 8, 150, 450) + sprite(['r...r', '.r.r.', '..r..', '.r.r.', 'r...r'], 6, 195, 461, { r: '#d64545' }), ' class="think"'),
+        },
+        a: 'shy',
+      }),
+    },
+    {
+      name: 'se gratte la tête',
+      draw: k => ({
+        parts: {
+          right: puffs(k, 2, { rows: ['.qq.', 'q..q', '...q', '..q.', '....', '..q.'], colors: { q: '#6b5aa8' } }, 6, CX + 50, CY - 30, { dur: 3, dy: 80, spread: 30 }) + puffs(k, 1, { rows: DROP }, 5, CX + 100, CY + 10, { dur: 3, dy: 30 }),
+        },
       }),
     },
   ],
@@ -265,7 +337,7 @@ const VARIANTS: Readonly<Record<PandaMood, readonly Variant[]>> = {
       name: 'feu d’artifice',
       draw: k => ({
         parts: {
-          front: fall(k, 30, CONFETTI, 4, { dur: [3.5, 6], spin: true, drift: -80 }) + burst(k, 520, 170, 0, BURST) + burst(k, 820, 110, 1.2, BURST) + burst(k, 1100, 200, 2.3, BURST),
+          front: fall(k, 30, CONFETTI, 4, { dur: [3.5, 6], spin: true, drift: -80 }) + burst(k, 240, 170, 0, BURST) + burst(k, 1330, 120, 1.2, BURST) + burst(k, 1470, 250, 2.3, BURST),
           right: hearts(k, 1300, 640),
         },
         a: 'jump',
@@ -282,7 +354,7 @@ const VARIANTS: Readonly<Record<PandaMood, readonly Variant[]>> = {
         }
 
         return {
-          parts: { front: trip(k, g(parade, k.bob(-6, 0.3)), 450, 506, { dur: 10, delay: -3 }) + burst(k, 600, 150, 0.5, BURST) + burst(k, 1000, 130, 1.8, BURST) },
+          parts: { front: trip(k, g(parade, k.bob(-6, 0.3)), 450, 506, { dur: 10, delay: -3 }) + burst(k, 300, 140, 0.5, BURST) + burst(k, 1320, 130, 1.8, BURST) },
           a: 'jump',
           b: 'jump',
         }
@@ -294,10 +366,12 @@ const VARIANTS: Readonly<Record<PandaMood, readonly Variant[]>> = {
         const bands = ['#ff5a5a', '#ffa64d', '#ffe14a', '#58d66a', '#4fb6ff', '#b48cff']
         let arc = ''
         bands.forEach((c, i) => {
-          const r = 520 - i * 16
+          const r = 220 - i * 16
           let d = ''
-          for (let x = -r; x < r; x += 16) {
-            d += `M${800 + x} ${700 - Math.round(Math.sqrt(Math.max(0, r * r - x * x)) / 8) * 8}h16v16h-16z`
+          for (const cx of [300, 1320]) {
+            for (let x = -r; x < r; x += 16) {
+              d += `M${cx + x} ${700 - Math.round(Math.sqrt(Math.max(0, r * r - x * x)) / 8) * 8}h16v16h-16z`
+            }
           }
           arc += `<path fill="${c}" d="${d}"/>`
         })
@@ -305,7 +379,7 @@ const VARIANTS: Readonly<Record<PandaMood, readonly Variant[]>> = {
         return {
           parts: {
             back: g(arc, k.pulse(0.3, 0.7, 6)),
-            front: fall(k, 24, CONFETTI, 4, { dur: [3.5, 6], spin: true, drift: -80 }) + burst(k, 400, 160, 0.3, BURST) + burst(k, 1200, 140, 1.6, BURST),
+            front: fall(k, 24, CONFETTI, 4, { dur: [3.5, 6], spin: true, drift: -80 }) + burst(k, 300, 160, 0.3, BURST) + burst(k, 1320, 140, 1.6, BURST),
           },
           a: 'jump',
           b: 'flip1',
@@ -359,9 +433,9 @@ const VARIANTS: Readonly<Record<PandaMood, readonly Variant[]>> = {
                 [
                   [0, 'transform:translateY(-600px) rotate(0deg)'],
                   [20, 'transform:translateY(0) rotate(20deg)'],
-                  [40, 'transform:translate(160px,-120px) rotate(160deg)'],
-                  [70, 'transform:translate(260px,270px) rotate(300deg)'],
-                  [100, 'transform:translate(260px,270px) rotate(300deg)'],
+                  [40, 'transform:translate(-90px,-120px) rotate(-160deg)'],
+                  [70, 'transform:translate(-170px,250px) rotate(-300deg)'],
+                  [100, 'transform:translate(-170px,250px) rotate(-300deg)'],
                 ],
                 3,
                 { iter: 1, fill: 'forwards' },
@@ -468,21 +542,26 @@ const VARIANTS: Readonly<Record<PandaMood, readonly Variant[]>> = {
   ],
 }
 
-export const MOOD_CSS = [
-  '.danceA{transform-box:view-box;transform-origin:330px 790px;animation:dance .5s ease-in-out infinite alternate}',
-  '.danceB{transform-box:view-box;transform-origin:1299px 790px;animation:dance .45s ease-in-out infinite alternate}',
-  '@keyframes dance{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}',
-  '.shy{transform-box:view-box;transform-origin:330px 790px;animation:shy 1.6s ease-in-out 3 alternate}',
-  '@keyframes shy{from{transform:rotate(0deg)}to{transform:rotate(-6deg)}}',
-  '.shake{animation:shake .25s linear 16}',
-  '@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}',
-  '.stretch{transform-box:view-box;transform-origin:330px 790px;animation:stretch 4s ease-in-out 2}',
-  '@keyframes stretch{0%,100%{transform:scaleY(1)}40%,60%{transform:scaleY(1.08)}}',
-  '.roll{transform-box:fill-box;transform-origin:center;animation:roll 2.4s ease-in-out 2}',
-  '@keyframes roll{0%{transform:translateX(0) rotate(0deg)}50%{transform:translateX(-180px) rotate(-360deg)}100%{transform:translateX(0) rotate(0deg)}}',
-  '.twirl{transform-box:fill-box;transform-origin:center;animation:twirl 1.2s ease-in-out 4}',
-  '@keyframes twirl{0%,100%{transform:scaleX(1)}50%{transform:scaleX(-1)}}',
-].join('')
+// A reaction's moves start when the reaction did, `react` seconds ago.
+export function moodCss(react: number): string {
+  const r = (d = 0): string => n(d - react)
+
+  return [
+    `.danceA{transform-box:view-box;transform-origin:330px 790px;animation:dance 1.4s ease-in-out ${r()}s infinite alternate}`,
+    `.danceB{transform-box:view-box;transform-origin:1299px 790px;animation:dance 1.3s ease-in-out ${r()}s infinite alternate}`,
+    '@keyframes dance{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}',
+    `.shy{transform-box:view-box;transform-origin:330px 790px;animation:shy 2.4s ease-in-out ${r()}s 2 alternate}`,
+    '@keyframes shy{from{transform:rotate(0deg)}to{transform:rotate(-6deg)}}',
+    `.shake{animation:shake .7s ease-in-out ${r()}s 6}`,
+    '@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}',
+    `.stretch{transform-box:view-box;transform-origin:330px 790px;animation:stretch 4.5s ease-in-out ${r()}s 2}`,
+    '@keyframes stretch{0%,100%{transform:scaleY(1)}40%,60%{transform:scaleY(1.06)}}',
+    `.roll{transform-box:fill-box;transform-origin:center;animation:roll 3.8s ease-in-out ${r()}s 1}`,
+    '@keyframes roll{0%{transform:translateX(0) rotate(0deg)}50%{transform:translateX(-160px) rotate(-360deg)}100%{transform:translateX(0) rotate(0deg)}}',
+    `.twirl{transform-box:fill-box;transform-origin:center;animation:twirl 2.4s ease-in-out ${r()}s 2}`,
+    '@keyframes twirl{0%,100%{transform:scaleX(1)}50%{transform:scaleX(-1)}}',
+  ].join('')
+}
 
 export function variantCount(mood: PandaMood): number {
   return VARIANTS[mood].length

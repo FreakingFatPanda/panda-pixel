@@ -1,110 +1,13 @@
 // Magic: portals, giant mushrooms, eggs that hatch, ghosts and fairies.
 
 import { AX, AY, CPX, CX, CY, DRY, NO_SKY, cub, flick, line, puffs, ring, trip, twinkle, type Episode } from './ep'
-import { GROUND, W, disc, ell, g, over, rect, recolor, sprite, type Rows } from './pix'
-import { BIG_CLOUD, CLOUD, CUB, CUB_UP, HEART, PANDA_HEAD } from './sprites'
-
-// A ring whose pixels alternate color by angle, so it is seen to turn.
-function swirl(rad: number, a: string, b: string, thick = 1.6): string[] {
-  const rows: string[] = []
-  for (let y = 0; y < 2 * rad; y++) {
-    let row = ''
-    for (let x = 0; x < 2 * rad; x++) {
-      const dx = x - rad + 0.5
-      const dy = y - rad + 0.5
-      const d = Math.hypot(dx, dy)
-      const sector = Math.floor(((Math.atan2(dy, dx) + Math.PI) / (Math.PI * 2)) * 8) % 2
-      row += d < rad && d >= rad - thick ? (sector === 0 ? a : b) : '.'
-    }
-    rows.push(row)
-  }
-
-  return rows
-}
-
-function shroom(x: number, px: number, cap: string, dot: string): string {
-  const top = over(ell(9, 5, 'c').slice(0, 5), ['...d.....d....', '.......d....d..', '..d.........'], 2, 1)
-  const rows = [...top, ...rect(4, 10, 's').map(r => `.......${r}`)]
-
-  return sprite(rows, px, x, GROUND - rows.length * px, { c: cap, d: dot, s: '#f3e9d8' })
-}
-
-function crystal(x: number, px: number, color: string, light: string): string {
-  const one = (h: number): string[] => ['.c.', ...rect(3, h, 'c').map(r => `l${r.slice(1)}`)]
-  let rows: string[] = []
-  rows = over(rows, one(10), 4, 0)
-  rows = over(rows, one(7), 0, 3)
-  rows = over(rows, one(8), 8, 2)
-
-  return sprite(rows, px, x, GROUND - rows.length * px, { c: color, l: light })
-}
+import { GROUND, disc, ell, g, sprite, type Rows } from './pix'
+import { BIG_CLOUD, CLOUD, CUB, CUB_UP, HEART } from './sprites'
 
 const WIZARD_HAT: Rows = ['......bb..', '.....bbbb.', '....bbybb.', '...bbbbbb.', '..bbbbbbbb', 'wwwwwwwwwwww']
 const HAT_COLORS = { b: '#5a3fc0', y: '#ffe14a', w: '#ffe14a' }
 
 export const MAGIE: readonly Episode[] = [
-  {
-    id: 'portail',
-    name: 'un portail magique s’ouvre et un petit panda en sort',
-    kind: 'magie',
-    draw(k) {
-      const x = 980
-      const y = GROUND - 170
-      const outer = sprite(swirl(8, 'a', 'A'), 10, 0, 0, { a: '#b06bff', A: '#e3c2ff' })
-      const inner = sprite(swirl(6, 'b', 'B', 1.4), 10, 20, 20, { b: '#6bd6ff', B: '#d6f6ff' })
-      const core = sprite(disc(5, 'c'), 10, 30, 30, { c: '#2a1650' })
-      const portal = `<g transform="translate(${x} ${y}) scale(.62 1)">${g(core, k.pulse(0.7, 1, 3))}${g(outer, k.spin(6))}${g(inner, k.anim('from{transform:rotate(360deg)}to{transform:rotate(0deg)}', 4, { ease: 'linear' }))}</g>`
-      const mini = g(
-        sprite(CUB, 4, x + 22, GROUND - 66),
-        k.keys(
-          [
-            [0, 'transform:translate(0,0) scale(0)'],
-            [15, 'transform:translate(0,0) scale(0)'],
-            [22, 'transform:translate(0,-20px) scale(1)'],
-            [40, 'transform:translate(150px,0) scale(1)'],
-            [60, 'transform:translate(150px,0) scale(1)'],
-            [78, 'transform:translate(0,-20px) scale(1)'],
-            [85, 'transform:translate(0,0) scale(0)'],
-            [100, 'transform:translate(0,0) scale(0)'],
-          ],
-          16,
-        ),
-      )
-
-      return { back: portal + mini + twinkle(k, 10, x - 60, x + 160, y - 40, GROUND, ['#e3c2ff', '#6bd6ff', '#ffffff']) }
-    },
-  },
-  {
-    id: 'champignons',
-    name: 'des champignons géants poussent, avec des fées',
-    kind: 'magie',
-    not: ['espace', 'ocean'],
-    draw(k) {
-      const a = g(shroom(520, 12, '#e8324a', '#ffffff'), k.grow(30, 0.04, 0.92))
-      const b = g(shroom(1030, 9, '#7a5cff', '#c9f0ff'), k.grow(30, 0.12, 0.92))
-      let fairies = ''
-      for (let i = 0; i < 8; i++) {
-        const x = k.pick([620, 1110]) + k.between(-80, 80)
-        const y = k.between(420, 600)
-        fairies += g(g(sprite(['w.w', '.p.', 'w.w'], 4, x, y, { w: '#ffffffcc', p: k.pick(['#ff9ef0', '#9ff7ff', '#fff59f']) }), k.pulse(0.4, 1, 1.6, -k.between(0, 2))), k.move([[0, 0], [40, -30], [0, -60], [-40, -30], [0, 0]], k.between(5, 9), { delay: -k.between(0, 9) }))
-      }
-
-      return { back: a + b + fairies }
-    },
-  },
-  {
-    id: 'cristaux-pousse',
-    name: 'des cristaux lumineux sortent de terre',
-    kind: 'magie',
-    draw(k) {
-      return {
-        back:
-          g(g(crystal(540, 12, '#7ff0ff', '#d6fbff'), k.pulse(0.75, 1, 4)), k.grow(28, 0.05, 0.9)) +
-          g(g(crystal(1080, 10, '#ff7ff2', '#ffd6fb'), k.pulse(0.75, 1, 5, -2)), k.grow(28, 0.15, 0.9)) +
-          twinkle(k, 10, 500, 1200, 500, GROUND, ['#d6fbff', '#ffd6fb']),
-      }
-    },
-  },
   {
     id: 'chateau-nuages',
     name: 'un château apparaît sur un nuage, avec un escalier de nuages',
@@ -125,17 +28,17 @@ export const MAGIE: readonly Episode[] = [
           'tttttttt.d.tttttttt',
         ],
         8,
-        1040,
-        110,
+        1250,
+        210,
         { f: '#ff8fd8', t: '#f4ecff', T: '#ffd66a', d: '#8a6ac9' },
       )
-      const home = g(sprite(BIG_CLOUD, 12, 980, 180, { C: '#ffffff', c: '#e3e8fb' }) + castle, k.bob(-10, 5))
+      const home = g(sprite(BIG_CLOUD, 12, 1190, 280, { C: '#ffffff', c: '#e3e8fb' }) + castle, k.bob(-10, 5))
       let steps = ''
       for (let i = 0; i < 6; i++) {
         const t = (i + 1) / 7
         const at = i * 8
         steps += g(
-          sprite(CLOUD, 5, 1180 - t * 120, GROUND - 60 - t * 520, { C: '#ffffff', c: '#e3e8fb' }),
+          sprite(CLOUD, 5, 1420 - t * 90, GROUND - 60 - t * 520, { C: '#ffffff', c: '#e3e8fb' }),
           k.keys(
             [
               [0, 'opacity:0'],
@@ -259,68 +162,6 @@ export const MAGIE: readonly Episode[] = [
     },
   },
   {
-    id: 'arbre-magique',
-    name: 'un arbre magique pousse avec des fruits qui brillent',
-    kind: 'magie',
-    not: ['espace'],
-    draw(k) {
-      let canopy: string[] = []
-      canopy = over(canopy, disc(6, 'a'), 0, 2)
-      canopy = over(canopy, disc(7, 'b'), 6, 0)
-      canopy = over(canopy, disc(6, 'a'), 13, 3)
-      const trunk = [...rect(3, 10, 't').map(r => `.........${r}`), '.......ttttttt']
-      const x = 520
-      const y = GROUND - (canopy.length + trunk.length) * 10
-      const tree = sprite([...canopy, ...trunk], 10, x, y, { a: '#5fbf8a', b: '#7fd6a8', t: '#7a5236' })
-      let fruits = ''
-      for (const [fx, fy, c] of [
-        [40, 40, '#ffd84a'],
-        [110, 20, '#ff7ad9'],
-        [170, 60, '#7ff0ff'],
-        [80, 90, '#ffd84a'],
-        [200, 100, '#ff7ad9'],
-      ] as const) {
-        fruits += g(sprite(disc(2, 'f'), 6, x + fx, y + fy, { f: c }), k.pulse(0.5, 1, 2.5, -fx / 40))
-      }
-      const drop = g(
-        sprite(disc(2, 'f'), 6, x + 120, y + 110, { f: '#ffd84a' }),
-        k.keys(
-          [
-            [0, 'transform:translateY(0);opacity:1'],
-            [70, 'transform:translateY(0);opacity:1'],
-            [82, `transform:translateY(${GROUND - y - 134}px);opacity:1`],
-            [96, `transform:translateY(${GROUND - y - 134}px);opacity:0`],
-            [100, 'transform:translateY(0);opacity:0'],
-          ],
-          9,
-        ),
-      )
-
-      return { back: g(tree + fruits + drop, k.grow(32, 0.03, 0.94)) }
-    },
-  },
-  {
-    id: 'geant',
-    name: 'un panda géant regarde par-dessus l’horizon',
-    kind: 'magie',
-    not: ['ocean', 'cristaux', 'ville'],
-    draw(k) {
-      const head = sprite(PANDA_HEAD, 28, 520, 330)
-      const rise = k.keys(
-        [
-          [0, 'transform:translateY(320px)'],
-          [25, 'transform:translateY(0)'],
-          [70, 'transform:translateY(0)'],
-          [90, 'transform:translateY(320px)'],
-          [100, 'transform:translateY(320px)'],
-        ],
-        30,
-      )
-
-      return { back: `<defs><clipPath id="hz"><rect width="${W}" height="640"/></clipPath></defs><g clip-path="url(#hz)">${g(head, rise)}</g>` }
-    },
-  },
-  {
     id: 'sorcier',
     name: 'le petit panda apprend la magie',
     kind: 'magie',
@@ -393,34 +234,6 @@ export const MAGIE: readonly Episode[] = [
       const coins = g(puffs(k, 6, { rows: ['.gg.', 'gyyg', '.gg.'], colors }, 4, x + 40, y - 20, { dur: 2.2, dy: 120, spread: 40 }), k.window(0.3, 0.8, dur))
 
       return { back: glow + coins + base + lid }
-    },
-  },
-  {
-    id: 'lampe',
-    name: 'une lampe magique fait apparaître un panda de fumée',
-    kind: 'magie',
-    not: DRY,
-    draw(k) {
-      const x = AX + 220
-      const lamp = sprite(['......y....', '.yyyyyyy..y', 'yyyyyyyyyyy', '.yyyyyyyy..', '...yyyy....'], 7, x, GROUND - 35, { y: '#e6b53a' })
-      const dur = 20
-      const smoke = puffs(k, 5, { rows: disc(3, 's'), colors: { s: '#c9b6ffaa' } }, 6, x + 66, GROUND - 60, { dur: 3, dy: 200, spread: 20 })
-      const spirit = g(
-        g(sprite(recolor(PANDA_HEAD, { K: 'p', W: 'q', s: 'q', e: 'q' }), 9, x - 20, 260, { p: '#9a7fe0', q: '#e0d6ff' }), k.bob(-12, 3)),
-        k.keys(
-          [
-            [0, 'opacity:0'],
-            [20, 'opacity:0'],
-            [35, 'opacity:.75'],
-            [80, 'opacity:.75'],
-            [95, 'opacity:0'],
-            [100, 'opacity:0'],
-          ],
-          dur,
-        ),
-      )
-
-      return { left: lamp + smoke + spirit }
     },
   },
   {

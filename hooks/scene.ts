@@ -9,9 +9,9 @@ import type { PandaBiome, PandaMood, PandaSeason, PandaSpecial } from '../types'
 import { BIOMES, type Biome, type Wear } from './biomes'
 import { AX, AY, CX, CY, fall, lift, ring, twinkle, type Art, type Ctx, type Parts } from './ep'
 import { episode as findEpisode } from './events'
-import { MOOD_CSS, burst, moodLook } from './moods'
+import { burst, moodCss, moodLook } from './moods'
 import { PALETTE, SEASON_PALETTE, paletteCss, type Palette } from './palette'
-import { GROUND, H, Kit, W, box, disc, g, pathEl, sprite } from './pix'
+import { GROUND, H, Kit, W, box, disc, g, n, onWall, pathEl, setWall, sprite } from './pix'
 import {
   BIRD,
   BUTTERFLY,
@@ -41,6 +41,23 @@ export type SceneOptions = {
   mood: PandaMood
   variant: number
   pile: number
+  // Timing, in seconds; left out, the picture starts fresh (previews, tests).
+  // Seconds on the wall clock.
+  wall?: number
+  // Since the episode started; the one before it and since when it played.
+  epAge?: number
+  prevEpisode?: string
+  prevEpAge?: number
+  // Since the reaction started; the one before it and since when it played.
+  moodAge?: number
+  prevMood?: PandaMood
+  prevVariant?: number
+  prevMoodAge?: number
+  // Since the pandas arrived here, and since they started to leave.
+  arriveAge?: number
+  leaveAge?: number
+  // Tags the episode's and the reaction's parts, for checks of what shows.
+  mark?: boolean
 }
 
 export const SCENE_ID = 'panda-valley'
@@ -244,7 +261,7 @@ function holiday(k: Kit, special: PandaSpecial): string {
   if (special === 'nouvelan') {
     const colors = ['#ff6b6b', '#ffd45a', '#6ac8ff']
 
-    return g(burst(k, 520, 170, 0, colors) + burst(k, 820, 110, 1.2, colors) + burst(k, 1100, 200, 2.3, colors), ' class="night"')
+    return g(burst(k, 240, 170, 0, colors) + burst(k, 1330, 120, 1.2, colors) + burst(k, 1470, 250, 2.3, colors), ' class="night"')
   }
 
   return ''
@@ -252,26 +269,46 @@ function holiday(k: Kit, special: PandaSpecial): string {
 
 // ---------- the scene ----------
 
-const cache = new Map<string, string>()
+// How long a change takes to show, in seconds: an episode handing over to the
+// next, a reaction coming and going, the pandas leaving and arriving.
+export const EP_FADE = 3
+export const MOOD_FADE = 1.2
+export const LEAVE = 1.6
+export const ARRIVE = 2.4
+
 const BUDGET = 54_000
 
+type Fade = { age: number; dur: number }
+
+function fadeIn(inner: string, f?: Fade): string {
+  if (inner === '' || f === undefined || f.age >= f.dur) {
+    return inner
+  }
+
+  return `<g style="animation:fin ${n(f.dur)}s ease-in-out ${n(-f.age)}s 1 both">${inner}</g>`
+}
+
+// Rests unseen, so a still picture shows only what is there now.
+function fadeOut(inner: string, f?: Fade): string {
+  if (inner === '' || f === undefined || f.age >= f.dur) {
+    return ''
+  }
+
+  return `<g opacity="0" style="animation:fout ${n(f.dur)}s ease-in-out ${n(-f.age)}s 1 both">${inner}</g>`
+}
+
+function isReacting(mood: PandaMood): boolean {
+  return !(mood === 'idle' || mood === 'busy')
+}
+
 export function buildScene(o: SceneOptions): string {
-  const key = JSON.stringify(o)
-  const hit = cache.get(key)
-  if (hit !== undefined) {
-    return hit
-  }
-  if (cache.size > 48) {
-    cache.clear()
-  }
   // The desktop app rewrites a scene much past 55,000 characters, so a heavy
-  // mix (a big party on New Year's Eve in the bamboo during a rainbow) first
-  // drops the weather and the holiday, then the episode.
+  // mix first drops what fades out, then the weather and the holiday, then
+  // the episode.
   let svg = build(o, 0)
-  for (let lite = 1; svg.length > BUDGET && lite <= 2; lite++) {
+  for (let lite = 1; svg.length > BUDGET && lite <= 3; lite++) {
     svg = build(o, lite)
   }
-  cache.set(key, svg)
 
   return svg
 }
@@ -281,21 +318,69 @@ function stops(list: readonly string[]): string {
 }
 
 function build(o: SceneOptions, lite: number): string {
+  setWall(o.wall ?? 0)
   const biome = BIOMES[o.biome]
-  const ep = lite >= 2 ? undefined : findEpisode(o.episode)
+  const epAge = o.epAge ?? 0
+  const moodAge = o.moodAge ?? 0
+  const ep = lite >= 3 ? undefined : findEpisode(o.episode)
   const ctx: Ctx = { biome: o.biome, season: o.season, special: o.special }
-  const kb = new Kit(hash(`${o.biome}/${o.season}/${o.special}`) + 11, 'b')
-  const ke = new Kit(hash(`${o.episode}/${o.biome}`), 'e')
-  const km = new Kit(hash(o.mood) + o.variant * 104729, 'm')
-  const kp = new Kit(hash(`${o.biome}/pandas`), 'p')
+  const kb = new Kit(hash(`${o.biome}/${o.season}/${o.special}`) + 11, 'b', o.wall ?? 0)
+  const ke = new Kit(hash(`${o.episode}/${o.biome}`), 'e', epAge)
+  const km = new Kit(hash(o.mood) + o.variant * 104729, 'm', moodAge)
+  const kp = new Kit(hash(`${o.biome}/pandas`), 'p', o.wall ?? 0)
 
-  const reacting = !(o.mood === 'idle' || o.mood === 'busy')
+  // What was there just before, still fading out.
+  const epFade: Fade | undefined = o.prevEpisode !== undefined && o.prevEpisode !== o.episode && epAge < EP_FADE ? { age: epAge, dur: EP_FADE } : undefined
+  const moodFade: Fade | undefined =
+    o.prevMood !== undefined && (o.prevMood !== o.mood || o.prevVariant !== o.variant) && moodAge < MOOD_FADE ? { age: moodAge, dur: MOOD_FADE } : undefined
+  const prevEp = epFade === undefined || o.prevEpisode === undefined ? undefined : findEpisode(o.prevEpisode)
+  const kq = new Kit(hash(`${o.prevEpisode ?? ''}/${o.biome}`), 'q', o.prevEpAge ?? 0)
+  const kn = new Kit(hash(o.prevMood ?? 'idle') + (o.prevVariant ?? 0) * 104729, 'n', o.prevMoodAge ?? 0)
+  const ghosts = lite === 0
+
+  const tag = (inner: string, name: string): string => (o.mark === true && inner !== '' ? `<g class="${name}">${inner}</g>` : inner)
+  const reacting = isReacting(o.mood)
+  const wasReacting = moodFade !== undefined && o.prevMood !== undefined ? isReacting(o.prevMood) : reacting
   const parts: Parts = ep?.draw(ke, ctx) ?? {}
+  const before: Parts = ghosts && ep !== undefined ? (prevEp?.draw(kq, ctx) ?? {}) : {}
   const look = moodLook(km, o.mood, o.variant, ctx)
-  const hideA = (!reacting && (ep?.hide ?? []).includes('A')) || look.hideA === true
-  const hideB = (!reacting && (ep?.hide ?? []).includes('B')) || look.hideB === true
-  const busyEpisode = !reacting && (ep?.hide ?? []).length > 0
+  const was = moodFade !== undefined && o.prevMood !== undefined ? moodLook(kn, o.prevMood, o.prevVariant ?? 0, ctx) : undefined
+  const shown = ghosts ? (was?.parts ?? {}) : {}
+
+  const hideOf = (who: 'A' | 'B', hide: readonly string[], react: boolean, l?: { hideA?: boolean; hideB?: boolean }): boolean =>
+    (!react && hide.includes(who)) || (who === 'A' ? l?.hideA === true : l?.hideB === true)
+  const epHide = ep?.hide ?? []
+  const prevHide = epFade !== undefined && ep !== undefined ? (prevEp?.hide ?? []) : epHide
+  const hideA = hideOf('A', epHide, reacting, look)
+  const hideB = hideOf('B', epHide, reacting, look)
+  const wasHiddenA = hideOf('A', prevHide, wasReacting, was ?? look)
+  const wasHiddenB = hideOf('B', prevHide, wasReacting, was ?? look)
+  // The fade a panda follows when it shows or hides.
+  const swap = moodFade ?? epFade
+  const busyEpisode = !reacting && epHide.length > 0
   const awake = (o.mood !== 'idle' && o.mood !== 'yawn') || busyEpisode
+
+  // One layer of the episode: the one before fading out, this one fading in,
+  // and both fading while the pandas react (they step aside then).
+  const layer = (now?: string, then?: string, side = false): string => {
+    const both = tag(fadeOut(then ?? '', epFade) + fadeIn(now ?? '', epFade), 'epmark')
+    if (!side || (!reacting && !wasReacting)) {
+      return both
+    }
+    if (!reacting) {
+      return fadeIn(both, moodFade)
+    }
+
+    return wasReacting ? '' : fadeOut(both, moodFade)
+  }
+  const mood = (now?: string, then?: string): string => tag(fadeOut(then ?? '', moodFade) + fadeIn(now ?? '', moodFade), 'moodmark')
+  const panda = (inner: string, hidden: boolean, wasHidden: boolean): string => {
+    if (!hidden) {
+      return wasHidden ? fadeIn(inner, swap) : inner
+    }
+
+    return wasHidden ? '' : fadeOut(inner, swap)
+  }
 
   const palette: Palette = { ...PALETTE, ...(biome.seasons === true ? SEASON_PALETTE[o.season] : {}), ...(biome.palette ?? {}) }
   const sky = biome.seasons === true ? SEASON_SKY[o.season] : biome.sky
@@ -319,12 +404,12 @@ function build(o: SceneOptions, lite: number): string {
   )
   out.push(`<rect class="sky" width="${W}" height="${H}"/>`)
   out.push(biome.back(kb, { season: o.season, special: o.special }))
-  out.push(parts.back ?? '')
-  out.push(look.parts.back ?? '')
+  out.push(layer(parts.back, before.back))
+  out.push(mood(look.parts.back, shown.back))
 
   // the big panda, left
-  let left = hideA ? '' : `<g class="pandaA${look.a === undefined ? '' : ` ${look.a}`}">${bigPanda(kp, o, biome, wear)}</g>`
-  left += (reacting ? '' : (parts.left ?? '')) + (look.parts.left ?? '')
+  let left = panda(`<g class="pandaA${look.a === undefined ? '' : ` ${look.a}`}">${bigPanda(kp, o, biome, wear)}</g>`, hideA, wasHiddenA)
+  left += layer(parts.left, before.left, true) + mood(look.parts.left, shown.left)
   out.push(`<g class="pinL">${left}</g>`)
 
   // the cub, right, with the snowman and the pumpkin
@@ -335,79 +420,91 @@ function build(o: SceneOptions, lite: number): string {
   if (o.special === 'halloween') {
     right += sprite(PUMPKIN, 6, 1150, GROUND - 36)
   }
-  if (!hideB) {
-    right += `<g class="flip"><g class="${look.b ?? (o.mood === 'busy' ? 'pace' : 'hop')}">${theCub(kp, o, wear)}</g></g>`
-  }
-  right += (reacting ? '' : (parts.right ?? '')) + (look.parts.right ?? '')
+  right += panda(`<g class="flip"><g class="${look.b ?? (o.mood === 'busy' ? 'pace' : 'hop')}">${theCub(kp, o, wear)}</g></g>`, hideB, wasHiddenB)
+  right += layer(parts.right, before.right, true) + mood(look.parts.right, shown.right)
   out.push(`<g class="pinR">${right}</g>`)
 
   out.push(biome.front?.(kb, { season: o.season, special: o.special }) ?? '')
-  if (lite === 0) {
+  if (lite <= 1) {
     out.push(weather(kb, biome, o.season))
     out.push(holiday(kb, o.special))
   }
-  out.push(parts.front ?? '')
-  out.push(look.parts.front ?? '')
+  out.push(layer(parts.front, before.front))
+  out.push(mood(look.parts.front, shown.front))
+
+  // Leaving: the picture fades to the app's own ground; arriving, it comes
+  // back from it.
+  if (o.leaveAge !== undefined) {
+    out.push(`<rect class="veil" width="${W}" height="${H}" opacity="0" style="animation:fin ${n(LEAVE)}s ease-in ${n(-o.leaveAge)}s 1 both"/>`)
+  } else if (o.arriveAge !== undefined && o.arriveAge < ARRIVE) {
+    out.push(`<rect class="veil" width="${W}" height="${H}" opacity="0" style="animation:fout ${n(ARRIVE)}s ease-out ${n(-o.arriveAge)}s 1 both"/>`)
+  }
   out.push('</svg>')
 
-  const css = [paletteCss(palette), BASE_CSS, MOOD_CSS, look.css ?? '']
-  css.push(awake ? '@media (prefers-color-scheme: dark){.pe{fill:#ffffff}.zz{display:none}}' : '@media (prefers-color-scheme: dark){.bob,.chew,.hop,.flip{animation:none}}')
-  css.push(kb.css.join(''), kp.css.join(''), ke.css.join(''), km.css.join(''))
+  const css = [paletteCss(palette), baseCss(moodAge), moodCss(moodAge), look.css ?? '']
+  css.push(awake ? '@media (prefers-color-scheme: dark){.pe{fill:#ffffff}.zz{display:none}}' : '@media (prefers-color-scheme: dark){.bob,.chew,.hop{animation:none}}')
+  css.push(kb.css.join(''), kp.css.join(''), ke.css.join(''), km.css.join(''), kq.css.join(''), kn.css.join(''))
 
   return out.join('').replace('STYLE', () => css.join(''))
 }
 
-const BASE_CSS = [
-  '.sky{fill:url(#sd)}.night{display:none}',
-  '.aur{fill:#5ef2a0;opacity:.22;animation:aur 26s ease-in-out infinite}',
-  '@keyframes aur{0%,100%{opacity:.14;transform:translateX(0)}50%{opacity:.32;transform:translateX(70px)}}',
-  '.cloud{animation-timing-function:linear;animation-iteration-count:infinite}',
-  '.c0{animation-name:d0}.c1{animation-name:d1}.c2{animation-name:d2}',
-  '@keyframes d0{from{transform:translateX(-360px)}to{transform:translateX(1500px)}}',
-  '@keyframes d1{from{transform:translateX(-1040px)}to{transform:translateX(800px)}}',
-  '@keyframes d2{from{transform:translateX(-1260px)}to{transform:translateX(560px)}}',
-  '.birds{animation:birds 70s linear infinite}',
-  '@keyframes birds{0%{transform:translate(0,0)}40%{transform:translate(-2000px,40px)}100%{transform:translate(-2000px,40px)}}',
-  '.bats{animation:wander 9s ease-in-out infinite}',
-  '@keyframes wander{0%,100%{transform:translate(0,0)}25%{transform:translate(34px,-22px)}50%{transform:translate(12px,-48px)}75%{transform:translate(-28px,-18px)}}',
-  '.sway{transform-box:view-box;animation:sway 7s ease-in-out infinite alternate}',
-  '@keyframes sway{from{transform:rotate(-0.8deg)}to{transform:rotate(0.8deg)}}',
-  '.bob{animation:bob 3.2s steps(1,end) infinite}',
-  '@keyframes bob{0%{transform:translateY(0)}50%{transform:translateY(10px)}100%{transform:translateY(0)}}',
-  '.chew{animation:chew 3.2s steps(1,end) infinite}',
-  '@keyframes chew{0%{transform:translateY(0)}50%{transform:translateY(-10px)}100%{transform:translateY(0)}}',
-  '.pe{animation:blink 6.5s steps(1,end) infinite}',
-  '@keyframes blink{0%{opacity:1}94%{opacity:0}97%{opacity:1}}',
-  '.hop{animation:hop 6s ease-in-out infinite}',
-  '@keyframes hop{0%,78%,92%,100%{transform:translateY(0)}86%{transform:translateY(-21px)}}',
-  '.flip{transform-box:fill-box;transform-origin:center;animation:flip 31s ease-in-out infinite}',
-  '@keyframes flip{0%,90%{transform:translateY(0) rotate(0deg)}94%{transform:translateY(-50px) rotate(180deg)}98%,100%{transform:translateY(0) rotate(360deg)}}',
-  '.flip1{transform-box:fill-box;transform-origin:center;animation:flipnow 1.6s ease-in-out 2}',
-  '@keyframes flipnow{0%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-60px) rotate(180deg)}100%{transform:translateY(0) rotate(360deg)}}',
-  '.climb{animation:climb 48s ease-in-out infinite}',
-  '@keyframes climb{0%,6%{transform:translateY(0)}44%,54%{transform:translateY(-430px)}58%,100%{transform:translateY(0)}}',
-  '.star{animation-name:twinkle;animation-duration:7s;animation-timing-function:ease-in-out;animation-iteration-count:infinite}',
-  '@keyframes twinkle{0%,100%{opacity:.35}50%{opacity:1}}',
-  '.shoot{opacity:0;animation:shoot 23s linear infinite}',
-  '@keyframes shoot{0%,88%{opacity:0;transform:translate(0,0)}89%{opacity:1}95%,100%{opacity:0;transform:translate(-380px,190px)}}',
-  '.zz{animation:zz 6s ease-in-out infinite}.z2{animation-delay:-3s}',
-  '@keyframes zz{0%{transform:translate(0,10px);opacity:0}30%{opacity:1}100%{transform:translate(14px,-40px);opacity:0}}',
-  '.dot{animation:dot 1.2s ease-in-out infinite}',
-  '@keyframes dot{0%,100%{opacity:.2}50%{opacity:1}}',
-  '.think{animation:think 2.4s ease-in-out infinite alternate}',
-  '@keyframes think{from{transform:translateY(0)}to{transform:translateY(-6px)}}',
-  '.pace{animation:pace 5s ease-in-out infinite}',
-  '@keyframes pace{0%,100%{transform:translateX(0)}50%{transform:translateX(-70px)}25%,75%{transform:translate(-35px,-8px)}}',
-  '.jump{animation:jump 1.1s ease-out 6}',
-  '@keyframes jump{0%,100%{transform:translateY(0)}40%{transform:translateY(-34px)}}',
-  '.tip{transform-box:view-box;transform-origin:330px 790px;animation:tip 8s ease-in-out forwards}',
-  '@keyframes tip{0%{transform:rotate(0deg)}12%,80%{transform:rotate(-78deg)}100%{transform:rotate(0deg)}}',
-  '.dizzy{transform-box:view-box;transform-origin:175px 660px;animation:dizzy 3s linear 2 forwards;opacity:0}',
-  '@keyframes dizzy{0%{opacity:0;transform:rotate(0deg)}10%,90%{opacity:1}100%{opacity:0;transform:rotate(360deg)}}',
-  '@media (max-aspect-ratio: 3/2){.pinL{transform:translateX(130px)}.pinR{transform:translateX(-130px)}}',
-  '@media (max-aspect-ratio: 1/1){.pinL{transform:translateX(330px)}.pinR{transform:translateX(-330px)}}',
-  '@media (prefers-color-scheme: dark){.sky{fill:url(#sn)}.day{display:none}.night{display:inline}.cloud{opacity:.55}}',
-].join('')
+// Loops that never stop follow the wall clock; a reaction's moves start when
+// the reaction did, `react` seconds ago.
+function baseCss(react: number): string {
+  const w = (d = 0): string => onWall(d)
+  const r = (d = 0): string => n(d - react)
+
+  return [
+    '.sky{fill:url(#sd)}.night{display:none}',
+    '.veil{fill:#e6eedb}',
+    '@keyframes fin{from{opacity:0}to{opacity:1}}@keyframes fout{from{opacity:1}to{opacity:0}}',
+    `.aur{fill:#5ef2a0;opacity:.22;animation:aur 30s ease-in-out ${w()}s infinite}`,
+    '@keyframes aur{0%,100%{opacity:.14;transform:translateX(0)}50%{opacity:.3;transform:translateX(60px)}}',
+    `.cloud{animation-timing-function:linear;animation-iteration-count:infinite;animation-delay:${w()}s}`,
+    '.c0{animation-name:d0}.c1{animation-name:d1}.c2{animation-name:d2}',
+    '@keyframes d0{from{transform:translateX(-360px)}to{transform:translateX(1500px)}}',
+    '@keyframes d1{from{transform:translateX(-1040px)}to{transform:translateX(800px)}}',
+    '@keyframes d2{from{transform:translateX(-1260px)}to{transform:translateX(560px)}}',
+    `.birds{animation:birds 80s linear ${w()}s infinite}`,
+    '@keyframes birds{0%{transform:translate(0,0)}40%{transform:translate(-2000px,40px)}100%{transform:translate(-2000px,40px)}}',
+    `.bats{animation:wander 13s ease-in-out ${w()}s infinite}`,
+    '@keyframes wander{0%,100%{transform:translate(0,0)}25%{transform:translate(34px,-22px)}50%{transform:translate(12px,-48px)}75%{transform:translate(-28px,-18px)}}',
+    `.sway{transform-box:view-box;animation:sway 9s ease-in-out ${w()}s infinite alternate}`,
+    '@keyframes sway{from{transform:rotate(-0.7deg)}to{transform:rotate(0.7deg)}}',
+    `.bob{animation:bob 5s ease-in-out ${w()}s infinite}`,
+    '@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(6px)}}',
+    `.chew{animation:chew 4.4s ease-in-out ${w(-1.1)}s infinite}`,
+    '@keyframes chew{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}',
+    `.pe{animation:blink 7s steps(1,end) ${w()}s infinite}`,
+    '@keyframes blink{0%{opacity:1}95%{opacity:0}97.5%{opacity:1}}',
+    `.hop{animation:hop 8s ease-in-out ${w()}s infinite}`,
+    '@keyframes hop{0%,80%,96%,100%{transform:translateY(0)}88%{transform:translateY(-14px)}}',
+    '.flip,.flip1{transform-box:fill-box;transform-origin:center}',
+    `.flip1{animation:flipnow 2.8s ease-in-out ${r()}s 1}`,
+    '@keyframes flipnow{0%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-50px) rotate(180deg)}100%{transform:translateY(0) rotate(360deg)}}',
+    `.climb{animation:climb 56s ease-in-out ${w()}s infinite}`,
+    '@keyframes climb{0%,6%{transform:translateY(0)}44%,54%{transform:translateY(-430px)}58%,100%{transform:translateY(0)}}',
+    `.star{animation-name:twinkle;animation-duration:9s;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-delay:${w()}s}`,
+    '@keyframes twinkle{0%,100%{opacity:.4}50%{opacity:1}}',
+    `.shoot{opacity:0;animation:shoot 31s linear ${w()}s infinite}`,
+    '@keyframes shoot{0%,88%{opacity:0;transform:translate(0,0)}89%{opacity:1}95%,100%{opacity:0;transform:translate(-380px,190px)}}',
+    `.zz{animation:zz 7s ease-in-out ${w()}s infinite}.z2{animation-delay:${w(-3.5)}s}`,
+    '@keyframes zz{0%{transform:translate(0,10px);opacity:0}30%{opacity:1}100%{transform:translate(14px,-40px);opacity:0}}',
+    `.think{animation:think 4s ease-in-out ${w()}s infinite alternate}`,
+    '@keyframes think{from{transform:translateY(0)}to{transform:translateY(-6px)}}',
+    `.pace{animation:pace 10s ease-in-out ${w()}s infinite}`,
+    '@keyframes pace{0%,100%{transform:translateX(0)}50%{transform:translateX(-50px)}25%,75%{transform:translate(-25px,-5px)}}',
+    `.jump{animation:jump 1.8s ease-in-out ${r()}s 4}`,
+    '@keyframes jump{0%,100%{transform:translateY(0)}45%{transform:translateY(-20px)}}',
+    `.tip{transform-box:view-box;transform-origin:330px 790px;animation:tip 8s ease-in-out ${r()}s 1 forwards}`,
+    '@keyframes tip{0%{transform:rotate(0deg)}15%,78%{transform:rotate(-78deg)}100%{transform:rotate(0deg)}}',
+    `.dizzy{transform-box:view-box;transform-origin:175px 660px;animation:dizzy 4s linear ${r()}s 2 forwards;opacity:0}`,
+    '@keyframes dizzy{0%{opacity:0;transform:rotate(0deg)}10%,90%{opacity:1}100%{opacity:0;transform:rotate(360deg)}}',
+    '@media (max-aspect-ratio: 3/2){.pinL{transform:translateX(130px)}.pinR{transform:translateX(-130px)}}',
+    '@media (max-aspect-ratio: 1/1){.pinL{transform:translateX(330px)}.pinR{transform:translateX(-330px)}}',
+    '@media (prefers-color-scheme: dark){.sky{fill:url(#sn)}.day{display:none}.night{display:inline}.cloud{opacity:.55}.veil{fill:#121a15}}',
+  ].join('')
+}
 
 export function describe(o: SceneOptions): string {
   const ep = findEpisode(o.episode)
