@@ -94,18 +94,26 @@ Un nouvel épisode commence toutes les 1 min 30 (réglable avec `/panda rythme`)
 
 ## Installation
 
-Dans une session Claude Code, dans un terminal :
+Dans une session Claude Code, dans un terminal, ajoutez d'abord le marketplace, puis installez le plugin :
 
 ```
-/plugin install panda-pixel --marketplace LoucasQ2/panda-pixel
+/plugin marketplace add LoucasQ2/panda-pixel
 ```
 
-Répondez `y` pour ajouter le marketplace, puis choisissez la portée (« user » pour toutes vos sessions).
+```
+/plugin install panda-pixel@panda-pixel
+```
+
+Choisissez ensuite la portée (« user » pour toutes vos sessions).
 
 Depuis un shell :
 
 ```
-claude plugin install panda-pixel --marketplace LoucasQ2/panda-pixel
+claude plugin marketplace add LoucasQ2/panda-pixel
+```
+
+```
+claude plugin install panda-pixel@panda-pixel --scope user
 ```
 
 Dans l'app Claude Desktop : cliquez sur **+** à côté de la zone de message, puis **Plugins**, **Add marketplace** avec `LoucasQ2/panda-pixel`, puis **Add plugin**.
